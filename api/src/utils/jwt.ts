@@ -16,8 +16,9 @@ const EXPIRATION_PATTERN = /^([1-9]\d*)(s|m|h|d)$/;
 
 function getSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (!secret || Buffer.byteLength(secret) < 32) {
-    throw AppError.internalServer("JWT_SECRET debe tener al menos 32 bytes");
+  if (!secret || Buffer.byteLength(secret) < 32
+    || secret === "replace-with-a-random-secret-at-least-32-bytes-long") {
+    throw AppError.internalServer("JWT_SECRET debe ser propio y tener al menos 32 bytes");
   }
   return secret;
 }

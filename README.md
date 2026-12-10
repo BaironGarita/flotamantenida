@@ -68,11 +68,13 @@ Para la base local de demostración, el seed asigna la contraseña `Flota2026*` 
 
 | Rol | Correo |
 | --- | --- |
-| Administrador | `lmendez@flotacr.com` |
-| Coordinador/Técnico | `cjimenez@flotacr.com` |
-| Solicitante/Consulta | `drojas@flotacr.com` |
+| Administrador | `admin@example.com` |
+| Coordinador/Técnico | `coordinador@example.com` |
+| Solicitante/Consulta | `solicitante@example.com` |
 
-La cuenta `knunez@flotacr.com` está desactivada para demostrar el rechazo en el inicio de sesión.
+La cuenta `inactivo@example.com` está desactivada para demostrar el rechazo en el inicio de sesión.
+
+Los datos de contacto e identificación del seed son ficticios. Los correos usan el dominio reservado `example.com` y las placas llevan el prefijo `DEMO-`. Las instalaciones de prueba creadas con el seed anterior conservan sus cuentas hasta que se regeneran en una base de demostración. El seed se bloquea con `NODE_ENV=production`.
 
 ## Reportes
 

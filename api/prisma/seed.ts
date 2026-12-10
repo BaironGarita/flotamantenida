@@ -3,7 +3,8 @@
 //  Base nueva de pruebas: npx prisma migrate deploy y luego npx prisma db seed
 //        o:   npx prisma db seed
 //  Los datos son coherentes entre sí: estados de órdenes, estados de
-//  vehículos, historial, stock y costos cuadran.
+//  vehículos, historial, stock y costos cuadran. Los datos de contacto e
+//  identificación son sintéticos y los correos usan example.com.
 // =====================================================================
 require("dotenv/config");
 const bcrypt = require("bcryptjs");
@@ -61,6 +62,9 @@ async function limpiar() {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("El seed de demostración no se puede ejecutar en producción.");
+  }
   await limpiar();
 
   // ------------------------------------------------------------------
@@ -154,16 +158,16 @@ async function main() {
   const hash = await bcrypt.hash(SEED_PASSWORD, 10);
   await prisma.usuario.createMany({
     data: [
-      { id: 1, rolId: 1, nombreCompleto: "Laura Méndez Solano", correo: "lmendez@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-10T08:00:00"), ultimoAcceso: fecha("2026-09-27T07:45:00") },
-      { id: 2, rolId: 1, nombreCompleto: "Andrés Vargas Quesada", correo: "avargas@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-10T08:10:00"), ultimoAcceso: fecha("2026-09-25T16:20:00") },
-      { id: 3, rolId: 2, nombreCompleto: "Carlos Jiménez Rojas", correo: "cjimenez@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:00:00"), ultimoAcceso: fecha("2026-09-26T18:00:00") },
-      { id: 4, rolId: 2, nombreCompleto: "Mario Solís Araya", correo: "msolis@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:05:00"), ultimoAcceso: fecha("2026-09-24T12:00:00") },
-      { id: 5, rolId: 2, nombreCompleto: "José Pablo Mora Castro", correo: "jmora@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:10:00"), ultimoAcceso: fecha("2026-09-20T10:30:00") },
-      { id: 6, rolId: 3, nombreCompleto: "Daniela Rojas Brenes", correo: "drojas@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:00:00"), ultimoAcceso: fecha("2026-09-22T08:15:00") },
-      { id: 7, rolId: 3, nombreCompleto: "Luis Fernando Chaves Mora", correo: "lchaves@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:05:00"), ultimoAcceso: fecha("2026-09-26T09:00:00") },
-      { id: 8, rolId: 3, nombreCompleto: "Sofía Alfaro Vega", correo: "salfaro@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:10:00"), ultimoAcceso: fecha("2026-09-26T18:35:00") },
-      { id: 9, rolId: 3, nombreCompleto: "Esteban Castro Ulate", correo: "ecastro@flotacr.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:15:00"), ultimoAcceso: fecha("2026-09-23T14:05:00") },
-      { id: 10, rolId: 3, nombreCompleto: "Karla Núñez Pérez", correo: "knunez@flotacr.com", contrasenaHash: hash, activo: false, fechaCreacion: fecha("2026-01-15T10:20:00"), ultimoAcceso: fecha("2026-04-30T17:00:00") },
+      { id: 1, rolId: 1, nombreCompleto: "Administrador Demo", correo: "admin@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-10T08:00:00"), ultimoAcceso: fecha("2026-09-27T07:45:00") },
+      { id: 2, rolId: 1, nombreCompleto: "Administrador auxiliar Demo", correo: "admin-auxiliar@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-10T08:10:00"), ultimoAcceso: fecha("2026-09-25T16:20:00") },
+      { id: 3, rolId: 2, nombreCompleto: "Coordinación Demo", correo: "coordinador@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:00:00"), ultimoAcceso: fecha("2026-09-26T18:00:00") },
+      { id: 4, rolId: 2, nombreCompleto: "Técnico Demo 01", correo: "coordinador-02@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:05:00"), ultimoAcceso: fecha("2026-09-24T12:00:00") },
+      { id: 5, rolId: 2, nombreCompleto: "Técnico Demo 02", correo: "coordinador-03@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-12T09:10:00"), ultimoAcceso: fecha("2026-09-20T10:30:00") },
+      { id: 6, rolId: 3, nombreCompleto: "Solicitante Demo 01", correo: "solicitante@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:00:00"), ultimoAcceso: fecha("2026-09-22T08:15:00") },
+      { id: 7, rolId: 3, nombreCompleto: "Solicitante Demo 02", correo: "solicitante-02@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:05:00"), ultimoAcceso: fecha("2026-09-26T09:00:00") },
+      { id: 8, rolId: 3, nombreCompleto: "Solicitante Demo 03", correo: "solicitante-03@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:10:00"), ultimoAcceso: fecha("2026-09-26T18:35:00") },
+      { id: 9, rolId: 3, nombreCompleto: "Solicitante Demo 04", correo: "solicitante-04@example.com", contrasenaHash: hash, fechaCreacion: fecha("2026-01-15T10:15:00"), ultimoAcceso: fecha("2026-09-23T14:05:00") },
+      { id: 10, rolId: 3, nombreCompleto: "Cuenta inactiva Demo", correo: "inactivo@example.com", contrasenaHash: hash, activo: false, fechaCreacion: fecha("2026-01-15T10:20:00"), ultimoAcceso: fecha("2026-04-30T17:00:00") },
     ],
   });
 
@@ -208,18 +212,18 @@ async function main() {
   const registro = fecha("2026-01-15T09:00:00");
   await prisma.activo.createMany({
     data: [
-      { id: 1, codigo: "CPE-0001", nombre: "Cabezal Volvo FH16 #1", descripcion: "Ruta de carga Limón - San José", placa: "C-165432", modeloId: 1, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-03-15"), valorReferencia: 78500000, kilometrajeRegistro: 140000, kilometrajeActual: 158200, kilometrajeBasePreventivo: 148500, imagenUrl: "cpe-0001.jpg", fechaCreacion: registro },
-      { id: 2, codigo: "CPE-0002", nombre: "Cabezal Freightliner Cascadia", descripcion: "Ruta de carga Caldera - Cartago", placa: "C-178901", modeloId: 2, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-08-02"), valorReferencia: 72000000, kilometrajeRegistro: 90000, kilometrajeActual: 103900, kilometrajeBasePreventivo: 90000, imagenUrl: "cpe-0002.jpg", fechaCreacion: registro },
-      { id: 3, codigo: "CLV-0001", nombre: "Camión Isuzu NPR reparto", descripcion: "Reparto urbano Gran Área Metropolitana", placa: "C-150233", modeloId: 3, anio: 2022, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 2, fechaAdquisicion: fecha("2022-02-10"), valorReferencia: 32000000, kilometrajeRegistro: 60000, kilometrajeActual: 64500, kilometrajeBasePreventivo: 60000, imagenUrl: "clv-0001.jpg", fechaCreacion: registro },
-      { id: 4, codigo: "CLV-0002", nombre: "Camión Hino 300 reparto", descripcion: "Reparto zona norte", placa: "C-149870", modeloId: 4, anio: 2023, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-01-20"), valorReferencia: 35500000, kilometrajeRegistro: 45000, kilometrajeActual: 51200, kilometrajeBasePreventivo: 45000, imagenUrl: "clv-0002.jpg", fechaCreacion: registro },
-      { id: 5, codigo: "BUS-0001", nombre: "Autobús Mercedes-Benz OF-1721", descripcion: "Transporte de personal turno nocturno", placa: "AB-6012", modeloId: 5, anio: 2019, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2019-06-05"), valorReferencia: 58000000, kilometrajeRegistro: 200000, kilometrajeActual: 213500, kilometrajeBasePreventivo: 200000, imagenUrl: "bus-0001.jpg", fechaCreacion: registro },
-      { id: 6, codigo: "BUS-0002", nombre: "Autobús Volvo 9700", descripcion: "Ruta de personal Heredia - Alajuela", placa: "AB-6245", modeloId: 12, anio: 2022, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2022-04-18"), valorReferencia: 95000000, kilometrajeRegistro: 80000, kilometrajeActual: 91300, kilometrajeBasePreventivo: 80000, imagenUrl: "bus-0002.jpg", fechaCreacion: registro },
-      { id: 7, codigo: "MBS-0001", nombre: "Microbús Hyundai County", descripcion: "Transporte de técnicos de campo", placa: "AB-5890", modeloId: 6, anio: 2021, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2021-11-11"), valorReferencia: 41000000, kilometrajeRegistro: 30000, kilometrajeActual: 36100, kilometrajeBasePreventivo: 30000, imagenUrl: "mbs-0001.jpg", fechaCreacion: registro },
-      { id: 8, codigo: "PCK-0001", nombre: "Pickup Toyota Hilux 4x4", descripcion: "Supervisión de rutas", placa: "BRT-452", modeloId: 8, anio: 2023, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-03-01"), valorReferencia: 27500000, kilometrajeRegistro: 50000, kilometrajeActual: 58900, kilometrajeBasePreventivo: 50000, imagenUrl: "pck-0001.jpg", fechaCreacion: registro },
-      { id: 9, codigo: "PCK-0002", nombre: "Pickup Nissan Frontier", descripcion: "Apoyo de mantenimiento en carretera", placa: "CLM-783", modeloId: 9, anio: 2022, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 3, fechaAdquisicion: fecha("2022-05-25"), valorReferencia: 24000000, kilometrajeRegistro: 70000, kilometrajeActual: 74000, kilometrajeBasePreventivo: 70000, imagenUrl: "pck-0002.jpg", fechaCreacion: registro },
-      { id: 10, codigo: "VAD-0001", nombre: "Toyota Corolla administrativo", descripcion: "Uso de gerencia", placa: "BGS-310", modeloId: 10, anio: 2023, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 1, fechaAdquisicion: fecha("2023-07-14"), valorReferencia: 16500000, kilometrajeRegistro: 20000, kilometrajeActual: 25400, kilometrajeBasePreventivo: 20000, imagenUrl: "vad-0001.jpg", fechaCreacion: registro },
-      { id: 11, codigo: "VAD-0002", nombre: "Hyundai Tucson administrativo", descripcion: "Uso de jefaturas", placa: "BHK-921", modeloId: 11, anio: 2020, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 4, fechaAdquisicion: fecha("2020-09-09"), valorReferencia: 18000000, kilometrajeRegistro: 110000, kilometrajeActual: 118000, kilometrajeBasePreventivo: 110000, imagenUrl: "vad-0002.jpg", fechaCreacion: registro },
-      { id: 12, codigo: "MBS-0002", nombre: "Microbús Toyota Coaster", descripcion: "Transporte de personal administrativo", placa: "AB-6310", modeloId: 7, anio: 2024, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2024-02-02"), valorReferencia: 52000000, kilometrajeRegistro: 15000, kilometrajeActual: 27200, kilometrajeBasePreventivo: 15000, imagenUrl: "mbs-0002.jpg", fechaCreacion: registro },
+      { id: 1, codigo: "CPE-0001", nombre: "Cabezal Volvo FH16 #1", descripcion: "Ruta de carga Limón - San José", placa: "DEMO-0001", modeloId: 1, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-03-15"), valorReferencia: 78500000, kilometrajeRegistro: 140000, kilometrajeActual: 158200, kilometrajeBasePreventivo: 148500, imagenUrl: "cpe-0001.jpg", fechaCreacion: registro },
+      { id: 2, codigo: "CPE-0002", nombre: "Cabezal Freightliner Cascadia", descripcion: "Ruta de carga Caldera - Cartago", placa: "DEMO-0002", modeloId: 2, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-08-02"), valorReferencia: 72000000, kilometrajeRegistro: 90000, kilometrajeActual: 103900, kilometrajeBasePreventivo: 90000, imagenUrl: "cpe-0002.jpg", fechaCreacion: registro },
+      { id: 3, codigo: "CLV-0001", nombre: "Camión Isuzu NPR reparto", descripcion: "Reparto urbano Gran Área Metropolitana", placa: "DEMO-0003", modeloId: 3, anio: 2022, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 2, fechaAdquisicion: fecha("2022-02-10"), valorReferencia: 32000000, kilometrajeRegistro: 60000, kilometrajeActual: 64500, kilometrajeBasePreventivo: 60000, imagenUrl: "clv-0001.jpg", fechaCreacion: registro },
+      { id: 4, codigo: "CLV-0002", nombre: "Camión Hino 300 reparto", descripcion: "Reparto zona norte", placa: "DEMO-0004", modeloId: 4, anio: 2023, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-01-20"), valorReferencia: 35500000, kilometrajeRegistro: 45000, kilometrajeActual: 51200, kilometrajeBasePreventivo: 45000, imagenUrl: "clv-0002.jpg", fechaCreacion: registro },
+      { id: 5, codigo: "BUS-0001", nombre: "Autobús Mercedes-Benz OF-1721", descripcion: "Transporte de personal turno nocturno", placa: "DEMO-0005", modeloId: 5, anio: 2019, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2019-06-05"), valorReferencia: 58000000, kilometrajeRegistro: 200000, kilometrajeActual: 213500, kilometrajeBasePreventivo: 200000, imagenUrl: "bus-0001.jpg", fechaCreacion: registro },
+      { id: 6, codigo: "BUS-0002", nombre: "Autobús Volvo 9700", descripcion: "Ruta de personal Heredia - Alajuela", placa: "DEMO-0006", modeloId: 12, anio: 2022, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2022-04-18"), valorReferencia: 95000000, kilometrajeRegistro: 80000, kilometrajeActual: 91300, kilometrajeBasePreventivo: 80000, imagenUrl: "bus-0002.jpg", fechaCreacion: registro },
+      { id: 7, codigo: "MBS-0001", nombre: "Microbús Hyundai County", descripcion: "Transporte de técnicos de campo", placa: "DEMO-0007", modeloId: 6, anio: 2021, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2021-11-11"), valorReferencia: 41000000, kilometrajeRegistro: 30000, kilometrajeActual: 36100, kilometrajeBasePreventivo: 30000, imagenUrl: "mbs-0001.jpg", fechaCreacion: registro },
+      { id: 8, codigo: "PCK-0001", nombre: "Pickup Toyota Hilux 4x4", descripcion: "Supervisión de rutas", placa: "DEMO-0008", modeloId: 8, anio: 2023, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-03-01"), valorReferencia: 27500000, kilometrajeRegistro: 50000, kilometrajeActual: 58900, kilometrajeBasePreventivo: 50000, imagenUrl: "pck-0001.jpg", fechaCreacion: registro },
+      { id: 9, codigo: "PCK-0002", nombre: "Pickup Nissan Frontier", descripcion: "Apoyo de mantenimiento en carretera", placa: "DEMO-0009", modeloId: 9, anio: 2022, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 3, fechaAdquisicion: fecha("2022-05-25"), valorReferencia: 24000000, kilometrajeRegistro: 70000, kilometrajeActual: 74000, kilometrajeBasePreventivo: 70000, imagenUrl: "pck-0002.jpg", fechaCreacion: registro },
+      { id: 10, codigo: "VAD-0001", nombre: "Toyota Corolla administrativo", descripcion: "Uso de gerencia", placa: "DEMO-0010", modeloId: 10, anio: 2023, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 1, fechaAdquisicion: fecha("2023-07-14"), valorReferencia: 16500000, kilometrajeRegistro: 20000, kilometrajeActual: 25400, kilometrajeBasePreventivo: 20000, imagenUrl: "vad-0001.jpg", fechaCreacion: registro },
+      { id: 11, codigo: "VAD-0002", nombre: "Hyundai Tucson administrativo", descripcion: "Uso de jefaturas", placa: "DEMO-0011", modeloId: 11, anio: 2020, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 4, fechaAdquisicion: fecha("2020-09-09"), valorReferencia: 18000000, kilometrajeRegistro: 110000, kilometrajeActual: 118000, kilometrajeBasePreventivo: 110000, imagenUrl: "vad-0002.jpg", fechaCreacion: registro },
+      { id: 12, codigo: "MBS-0002", nombre: "Microbús Toyota Coaster", descripcion: "Transporte de personal administrativo", placa: "DEMO-0012", modeloId: 7, anio: 2024, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2024-02-02"), valorReferencia: 52000000, kilometrajeRegistro: 15000, kilometrajeActual: 27200, kilometrajeBasePreventivo: 15000, imagenUrl: "mbs-0002.jpg", fechaCreacion: registro },
     ],
   });
 
@@ -256,16 +260,16 @@ async function main() {
 
   await prisma.tecnico.createMany({
     data: [
-      { id: 1, identificacion: "1-1234-0567", nombreCompleto: "Mario Solís Araya", telefono: "8811-2233", correo: "tec.msolis@flotacr.com", tarifaHora: 9500 },
-      { id: 2, identificacion: "1-1456-0789", nombreCompleto: "José Pablo Mora Castro", telefono: "8822-3344", correo: "tec.jmora@flotacr.com", tarifaHora: 9000 },
-      { id: 3, identificacion: "2-0678-0123", nombreCompleto: "Ricardo Salas Fonseca", telefono: "8833-4455", correo: "tec.rsalas@flotacr.com", tarifaHora: 11000 },
-      { id: 4, identificacion: "3-0456-0987", nombreCompleto: "Gabriel Umaña León", telefono: "8844-5566", correo: "tec.gumana@flotacr.com", tarifaHora: 8500 },
-      { id: 5, identificacion: "1-1122-0334", nombreCompleto: "Fabián Cordero Picado", telefono: "8855-6677", correo: "tec.fcordero@flotacr.com", tarifaHora: 10500 },
-      { id: 6, identificacion: "4-0199-0456", nombreCompleto: "Marco Vinicio Arias Soto", telefono: "8866-7788", correo: "tec.marias@flotacr.com", tarifaHora: 8000 },
-      { id: 7, identificacion: "1-1567-0890", nombreCompleto: "Allan Brenes Herrera", telefono: "8877-8899", correo: "tec.abrenes@flotacr.com", tarifaHora: 12000 },
-      { id: 8, identificacion: "2-0789-0654", nombreCompleto: "Kevin Monge Calderón", telefono: "8888-9900", correo: "tec.kmonge@flotacr.com", tarifaHora: 7500, disponible: false },
-      { id: 9, identificacion: "5-0321-0987", nombreCompleto: "Óscar Zúñiga Madrigal", telefono: "8899-0011", correo: "tec.ozuniga@flotacr.com", tarifaHora: 9000 },
-      { id: 10, identificacion: "6-0234-0543", nombreCompleto: "Jeffrey Sánchez Loría", telefono: "8800-1122", correo: "tec.jsanchez@flotacr.com", tarifaHora: 8000, disponible: false },
+      { id: 1, identificacion: "TEC-DEMO-001", nombreCompleto: "Técnico Demo 01", telefono: "0000-0000", correo: "tecnico-01@example.com", tarifaHora: 9500 },
+      { id: 2, identificacion: "TEC-DEMO-002", nombreCompleto: "Técnico Demo 02", telefono: "0000-0000", correo: "tecnico-02@example.com", tarifaHora: 9000 },
+      { id: 3, identificacion: "TEC-DEMO-003", nombreCompleto: "Técnico Demo 03", telefono: "0000-0000", correo: "tecnico-03@example.com", tarifaHora: 11000 },
+      { id: 4, identificacion: "TEC-DEMO-004", nombreCompleto: "Técnico Demo 04", telefono: "0000-0000", correo: "tecnico-04@example.com", tarifaHora: 8500 },
+      { id: 5, identificacion: "TEC-DEMO-005", nombreCompleto: "Técnico Demo 05", telefono: "0000-0000", correo: "tecnico-05@example.com", tarifaHora: 10500 },
+      { id: 6, identificacion: "TEC-DEMO-006", nombreCompleto: "Técnico Demo 06", telefono: "0000-0000", correo: "tecnico-06@example.com", tarifaHora: 8000 },
+      { id: 7, identificacion: "TEC-DEMO-007", nombreCompleto: "Técnico Demo 07", telefono: "0000-0000", correo: "tecnico-07@example.com", tarifaHora: 12000 },
+      { id: 8, identificacion: "TEC-DEMO-008", nombreCompleto: "Técnico Demo 08", telefono: "0000-0000", correo: "tecnico-08@example.com", tarifaHora: 7500, disponible: false },
+      { id: 9, identificacion: "TEC-DEMO-009", nombreCompleto: "Técnico Demo 09", telefono: "0000-0000", correo: "tecnico-09@example.com", tarifaHora: 9000 },
+      { id: 10, identificacion: "TEC-DEMO-010", nombreCompleto: "Técnico Demo 10", telefono: "0000-0000", correo: "tecnico-10@example.com", tarifaHora: 8000, disponible: false },
     ],
   });
 
@@ -308,15 +312,15 @@ async function main() {
 
   await prisma.proveedor.createMany({
     data: [
-      { id: 1, cedulaJuridica: "3-101-456789", nombre: "Distribuidora Automotriz del Valle S.A.", contacto: "Marcela Quirós", telefono: "2233-4455", correo: "ventas@autovalle.cr", direccion: "San José, La Uruca", condicionesGenerales: "Crédito 30 días, entrega en GAM sin costo" },
-      { id: 2, cedulaJuridica: "3-101-567890", nombre: "Repuestos Pesados de Costa Rica S.A.", contacto: "Rodrigo Castillo", telefono: "2244-5566", correo: "pedidos@rpcr.cr", direccion: "Alajuela, El Coyol", condicionesGenerales: "Crédito 45 días, garantía 6 meses" },
-      { id: 3, cedulaJuridica: "3-101-678901", nombre: "Frenos y Embragues Centroamericanos S.A.", contacto: "Patricia Solano", telefono: "2255-6677", correo: "info@frenoscentro.cr", direccion: "Cartago, Taras", condicionesGenerales: "Contado, 5% de descuento por volumen" },
-      { id: 4, cedulaJuridica: "3-102-789012", nombre: "Baterías y Eléctricos El Rayo Ltda.", contacto: "Jorge Ramírez", telefono: "2266-7788", correo: "ventas@elrayo.cr", direccion: "Heredia, Barreal", condicionesGenerales: "Crédito 15 días, garantía 12 meses en baterías" },
-      { id: 5, cedulaJuridica: "3-101-890123", nombre: "Llantas del Pacífico S.A.", contacto: "Ana Lucía Rojas", telefono: "2277-8899", correo: "llantas@delpacifico.cr", direccion: "Puntarenas, Barranca", condicionesGenerales: "Contado, incluye montaje y balanceo" },
-      { id: 6, cedulaJuridica: "3-101-901234", nombre: "Lubricantes Nacionales S.A.", contacto: "Mauricio Herrera", telefono: "2288-9900", correo: "pedidos@lubrinac.cr", direccion: "San José, Pavas", condicionesGenerales: "Crédito 30 días, entrega en 24 h" },
-      { id: 7, cedulaJuridica: "3-101-012345", nombre: "Importadora Diesel Tech S.A.", contacto: "Silvia Montero", telefono: "2299-0011", correo: "contacto@dieseltech.cr", direccion: "Alajuela, Río Segundo", condicionesGenerales: "Crédito 60 días, importación directa" },
-      { id: 8, cedulaJuridica: "3-102-123456", nombre: "Clima Auto Refrigeración S.R.L.", contacto: "Esteban Mora", telefono: "2200-1122", correo: "servicio@climaauto.cr", direccion: "Heredia, San Francisco", condicionesGenerales: "Contado, garantía 3 meses" },
-      { id: 9, cedulaJuridica: "3-101-234567", nombre: "Motorepuestos La Sabana S.A.", contacto: "Rolando Vega", telefono: "2211-3344", correo: "ventas@motosabana.cr", direccion: "San José, La Sabana", condicionesGenerales: "Proveedor inactivo: cerró operaciones", activo: false },
+      { id: 1, cedulaJuridica: "PROV-DEMO-001", nombre: "Proveedor Demo 01 · Distribución automotriz", contacto: "Contacto Demo 01", telefono: "0000-0000", correo: "proveedor-01@example.com", direccion: "Sede de demostración 01", condicionesGenerales: "Crédito 30 días, entrega en GAM sin costo" },
+      { id: 2, cedulaJuridica: "PROV-DEMO-002", nombre: "Proveedor Demo 02 · Repuestos pesados", contacto: "Contacto Demo 02", telefono: "0000-0000", correo: "proveedor-02@example.com", direccion: "Sede de demostración 02", condicionesGenerales: "Crédito 45 días, garantía 6 meses" },
+      { id: 3, cedulaJuridica: "PROV-DEMO-003", nombre: "Proveedor Demo 03 · Frenos y embragues", contacto: "Contacto Demo 03", telefono: "0000-0000", correo: "proveedor-03@example.com", direccion: "Sede de demostración 03", condicionesGenerales: "Contado, 5% de descuento por volumen" },
+      { id: 4, cedulaJuridica: "PROV-DEMO-004", nombre: "Proveedor Demo 04 · Baterías y eléctricos", contacto: "Contacto Demo 04", telefono: "0000-0000", correo: "proveedor-04@example.com", direccion: "Sede de demostración 04", condicionesGenerales: "Crédito 15 días, garantía 12 meses en baterías" },
+      { id: 5, cedulaJuridica: "PROV-DEMO-005", nombre: "Proveedor Demo 05 · Llantas", contacto: "Contacto Demo 05", telefono: "0000-0000", correo: "proveedor-05@example.com", direccion: "Sede de demostración 05", condicionesGenerales: "Contado, incluye montaje y balanceo" },
+      { id: 6, cedulaJuridica: "PROV-DEMO-006", nombre: "Proveedor Demo 06 · Lubricantes", contacto: "Contacto Demo 06", telefono: "0000-0000", correo: "proveedor-06@example.com", direccion: "Sede de demostración 06", condicionesGenerales: "Crédito 30 días, entrega en 24 h" },
+      { id: 7, cedulaJuridica: "PROV-DEMO-007", nombre: "Proveedor Demo 07 · Diésel", contacto: "Contacto Demo 07", telefono: "0000-0000", correo: "proveedor-07@example.com", direccion: "Sede de demostración 07", condicionesGenerales: "Crédito 60 días, importación directa" },
+      { id: 8, cedulaJuridica: "PROV-DEMO-008", nombre: "Proveedor Demo 08 · Refrigeración", contacto: "Contacto Demo 08", telefono: "0000-0000", correo: "proveedor-08@example.com", direccion: "Sede de demostración 08", condicionesGenerales: "Contado, garantía 3 meses" },
+      { id: 9, cedulaJuridica: "PROV-DEMO-009", nombre: "Proveedor Demo 09 · Motorepuestos", contacto: "Contacto Demo 09", telefono: "0000-0000", correo: "proveedor-09@example.com", direccion: "Sede de demostración 09", condicionesGenerales: "Proveedor inactivo: cerró operaciones", activo: false },
     ],
   });
 

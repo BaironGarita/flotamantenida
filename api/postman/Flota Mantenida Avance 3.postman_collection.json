@@ -103,7 +103,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'lmendez@flotacr.com', contrasena: pm.variables.get('contrasenaDemo') }));"
+                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'admin@example.com', contrasena: pm.variables.get('contrasenaDemo') }));"
                 ]
               }
             },
@@ -160,7 +160,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'cjimenez@flotacr.com', contrasena: pm.variables.get('contrasenaDemo') }));"
+                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'coordinador@example.com', contrasena: pm.variables.get('contrasenaDemo') }));"
                 ]
               }
             },
@@ -217,7 +217,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'drojas@flotacr.com', contrasena: pm.variables.get('contrasenaDemo') }));"
+                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'solicitante@example.com', contrasena: pm.variables.get('contrasenaDemo') }));"
                 ]
               }
             },
@@ -275,7 +275,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'knunez@flotacr.com', contrasena: pm.variables.get('contrasenaDemo') }));"
+                  "pm.variables.set('credencialesLogin', JSON.stringify({ correo: 'inactivo@example.com', contrasena: pm.variables.get('contrasenaDemo') }));"
                 ]
               }
             },
