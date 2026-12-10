@@ -1,0 +1,240 @@
+<a mat-button routerLink="/vehiculos"><mat-icon>arrow_back</mat-icon> Volver a activos</a>
+<app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+@if (!loading() && !error() && asset(); as item) {
+  <div class="detail-heading">
+    <app-page-intro
+      eyebrow="Detalle de activo"
+      [title]="item.nombre"
+      [description]="item.descripcion || 'Detalle completo del activo.'"
+    />
+    @if (canEdit()) {
+      <a mat-flat-button [routerLink]="['/vehiculos', item.id, 'editar']">
+        <mat-icon>edit</mat-icon> Editar
+      </a>
+      <button
+        mat-stroked-button
+        class="danger-action"
+        type="button"
+        [disabled]="deleting()"
+        (click)="delete()"
+      >
+        <mat-icon>block</mat-icon> Dar de baja
+      </button>
+    }
+  </div>
+  @if (deleteError()) {
+    <div class="form-error" role="alert">{{ deleteError() }}</div>
+  }
+  <h2>Identificación del activo</h2>
+  <section class="identity">
+    <div>
+      <span>Código</span><strong>{{ item.codigo }}</strong>
+    </div>
+    <div>
+      <span>Placa</span><strong>{{ item.placa }}</strong>
+    </div>
+    <div>
+      <span>Estado</span
+      ><app-status-badge
+        [label]="item.estadoActivo.nombre"
+        [tone]="statusTone(item.estadoActivo.nombre)"
+      />
+    </div>
+  </section>
+  <section class="image-panel">
+    <div class="image-preview">
+      @if (imagePreview() || images.imageUrl(item.imagenUrl); as image) {
+        <img [authenticatedImage]="imagePreview() || image" [alt]="item.nombre" />
+      } @else {
+        <mat-icon>local_shipping</mat-icon><span>Sin imagen disponible</span>
+      }
+    </div>
+    <div>
+      <strong>Imagen del activo</strong>
+      @if (canEdit()) {
+        <p>JPG, PNG o WEBP. Tamaño máximo de 2 MB.</p>
+        <label mat-stroked-button for="asset-image">
+          <mat-icon>upload</mat-icon> {{ imageLoading() ? 'Cargando...' : 'Seleccionar imagen' }}
+        </label>
+        <input
+          id="asset-image"
+          class="sr-only"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="selectImage($event)"
+          [disabled]="imageLoading()"
+        />
+        @if (imageError()) {
+          <div class="form-error" role="alert">{{ imageError() }}</div>
+        }
+      }
+    </div>
+  </section>
+  <h2>Datos del vehículo</h2>
+  <section class="details-grid">
+    <div>
+      <span class="label">Modelo</span
+      ><strong>{{ item.modelo.marca.nombre }} · {{ item.modelo.nombre }}</strong>
+    </div>
+    <div>
+      <span class="label">Año</span><strong>{{ item.anio }}</strong>
+    </div>
+    <div>
+      <span class="label">Combustible</span
+      ><strong>{{ item.tipoCombustible?.nombre || '—' }}</strong>
+    </div>
+    <div>
+      <span class="label">Criticidad</span
+      ><strong>{{ item.nivelCriticidad?.nombre || '—' }}</strong>
+    </div>
+    <div>
+      <span class="label">Adquisición</span
+      ><strong>{{ item.fechaAdquisicion | date: 'dd/MM/yyyy' : 'UTC' }}</strong>
+    </div>
+    <div>
+      <span class="label">Valor de referencia</span
+      ><strong>{{
+        item.valorReferencia == null
+          ? '—'
+          : (item.valorReferencia | currency: 'CRC' : 'symbol' : '1.2-2')
+      }}</strong>
+    </div>
+    <div>
+      <span class="label">Kilometraje de registro</span
+      ><strong>{{ item.kilometrajeRegistro | number }} km</strong>
+    </div>
+    <div>
+      <span class="label">Kilometraje actual</span
+      ><strong>{{ item.kilometrajeActual | number }} km</strong>
+    </div>
+    <div>
+      <span class="label">Antigüedad</span
+      ><strong
+        >{{ item.antiguedadAnios ?? 0 | number: '1.0-0' }}
+        {{ item.antiguedadAnios === 1 ? 'año' : 'años' }}</strong
+      >
+    </div>
+  </section>
+  <section class="category-panel">
+    <div>
+      <span class="label">Categoría</span>
+      @if (canReadCatalogs()) {
+        <a [routerLink]="['/categorias', item.categoria.id]">{{ item.categoria.nombre }}</a>
+      } @else {
+        <strong>{{ item.categoria.nombre }}</strong>
+      }
+    </div>
+    <span
+      >Preventivo por {{ item.categoria.variablePreventiva || 'kilometraje' }} cada
+      {{ item.categoria.intervaloKm | number: '1.0-0' }}
+      {{ item.categoria.unidadPreventiva || 'km' }} · aviso al
+      {{ item.categoria.porcentajeAviso }}% del intervalo</span
+    >
+  </section>
+  @if (canReadCatalogs()) {
+    <app-preventive-asset-panel [assetId]="item.id" />
+  }
+  @if (canEdit()) {
+    <section class="state-panel">
+      <div>
+        <strong>Cambio de estado administrativo</strong>
+        <p>Seleccione un estado distinto al actual para actualizarlo.</p>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Nuevo estado</mat-label>
+        <mat-select [value]="selectedStateId()" (selectionChange)="selectedStateId.set($event.value)">
+          <mat-option [value]="null">Seleccione...</mat-option>
+          @for (state of availableStates(); track state.id) {
+            @if (state.id !== item.estadoActivoId) {
+              <mat-option [value]="state.id">{{ state.nombre }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="selectedStateId() === null || updatingState()"
+        (click)="updateState()"
+      >
+        {{ updatingState() ? 'Actualizando...' : 'Cambiar estado' }}
+      </button>
+      @if (stateError()) {
+        <div class="form-error" role="alert">{{ stateError() }}</div>
+        <button mat-button type="button" (click)="loadStates()">Recargar opciones de estado</button>
+      }
+    </section>
+  }
+  <section class="asset-history" aria-labelledby="asset-history-heading">
+    <h2 id="asset-history-heading">Historial de estados</h2>
+    @if (item.historial?.length) {
+      <div class="table-container">
+        <table aria-labelledby="asset-history-heading">
+          <thead>
+            <tr>
+              <th scope="col">Fecha y hora</th>
+              <th scope="col">Estado anterior</th>
+              <th scope="col">Nuevo estado</th>
+              <th scope="col">Responsable</th>
+              <th scope="col">Orden</th>
+              <th scope="col">Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of item.historial; track entry.id) {
+              <tr>
+                <td>{{ entry.fechaCambio | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  @if (entry.estadoAnterior; as previous) {
+                    <app-status-badge [label]="previous.nombre" [tone]="statusTone(previous.nombre)" />
+                  } @else { — }
+                </td>
+                <td><app-status-badge [label]="entry.estadoNuevo.nombre" [tone]="statusTone(entry.estadoNuevo.nombre)" /></td>
+                <td>{{ entry.usuario.nombreCompleto }}<small>{{ entry.usuario.rol.nombre }}</small></td>
+                <td>
+                  @if (entry.orden; as order) {
+                    <a [routerLink]="['/ordenes', order.id]">{{ order.codigo }}</a>
+                  } @else { — }
+                </td>
+                <td>{{ entry.observacion ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="notice">No hay cambios de estado para mostrar.</p>
+    }
+  </section>
+  <h2>Órdenes de mantenimiento</h2>
+  @if (item.ordenes?.length) {
+    <div class="table-container">
+      <table mat-table [dataSource]="item.ordenes" aria-label="Órdenes del activo">
+        <ng-container matColumnDef="codigo">
+          <th mat-header-cell *matHeaderCellDef>Código</th>
+          <td mat-cell *matCellDef="let order">{{ order.codigo || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Fecha</th>
+          <td mat-cell *matCellDef="let order">{{ order.fechaSolicitud | date: 'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="tipo">
+          <th mat-header-cell *matHeaderCellDef>Tipo</th>
+          <td mat-cell *matCellDef="let order">{{ order.tipoMantenimiento?.nombre || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="prioridad">
+          <th mat-header-cell *matHeaderCellDef>Prioridad</th>
+          <td mat-cell *matCellDef="let order">{{ order.prioridad?.nombre || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let order">{{ order.estadoOrden?.nombre || '—' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="relationColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: relationColumns"></tr>
+      </table>
+    </div>
+  } @else {
+    <div class="notice">Este activo no tiene órdenes de mantenimiento.</div>
+  }
+}

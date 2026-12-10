@@ -1,8 +1,11 @@
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
+import { getCorsOptions } from "./config/cors";
 import morgan from "morgan";
 import { AppRoutes } from "./routes/routes";
+import { AuthRoutes } from "./routes/auth.routes";
+import { authenticate, authorizeRequesterWrites } from "./middlewares/auth.middleware";
 import { ErrorMiddleware } from "./middlewares/error.middleware";
 import { notFoundHandler } from "./middlewares/not-found.middleware";
 import { sendSuccess } from "./utils/http-response";
@@ -13,8 +16,8 @@ import { uploadDir } from "./middlewares/image-config.middleware";
 export const app = express();
 const port = Number(process.env.PORT || 3000);
 
-// Middleware CORS para aceptar llamadas en el servidor.
-app.use(cors());
+// Permitir únicamente los orígenes del frontend configurados en el entorno.
+app.use(cors(getCorsOptions()));
 // Middleware para registrar las llamadas al servidor.
 app.use(morgan("dev"));
 // Middleware para gestionar requests y responses JSON.
@@ -25,7 +28,9 @@ app.get("/", (request, response) => {
   sendSuccess(response, { message: "API de Flota Mantenida funcionando correctamente" });
 });
 
-// ---- Definir rutas ----
+app.use("/auth", AuthRoutes.routes);
+app.use(authenticate);
+app.use(authorizeRequesterWrites);
 app.use(AppRoutes.routes);
 app.use("/images", express.static(uploadDir, { dotfiles: "deny", index: false }));
 app.use(notFoundHandler);

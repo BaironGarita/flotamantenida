@@ -2,48 +2,134 @@
   title="Órdenes de mantenimiento"
   description="Consulta de solicitudes y datos de mantenimiento de los vehículos."
 />
-@if (loading()) {
-  <p class="notice" role="status">Cargando órdenes…</p>
-} @else if (error()) {
-  <div class="notice" role="alert">
-    {{ error() }} <button mat-button (click)="load()">Reintentar</button>
+@if (canRequest()) {
+  <a mat-flat-button routerLink="/ordenes/nueva">Nueva solicitud</a>
+}
+@if (loadingFilters()) {
+  <p class="filter-status" role="status">Cargando filtros…</p>
+} @else if (filterError(); as error) {
+  <div class="filter-status" role="alert">
+    {{ error }} <button mat-button type="button" (click)="loadFilters()">Recargar filtros</button>
+    <button mat-button type="button" (click)="clearFilters()">Limpiar filtros</button>
   </div>
 } @else {
-  <div class="table-container">
-    <table>
-      <caption class="sr-only">
-        Órdenes de mantenimiento
-      </caption>
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Vehículo</th>
-          <th>Tipo</th>
-          <th>Fecha</th>
-          <th>Prioridad</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (order of orders(); track order.id) {
-          <tr>
-            <td>
-              <strong>{{ order.codigo }}</strong>
-            </td>
-            <td>
-              {{ order.activo.codigo }}<small>{{ order.activo.nombre }}</small>
-            </td>
-            <td>{{ order.tipoMantenimiento.nombre }}</td>
-            <td>{{ order.fechaSolicitud | date: 'dd/MM/yyyy' }}</td>
-            <td>{{ order.prioridad?.nombre || 'Sin definir' }}</td>
-            <td>{{ order.estadoOrden.nombre }}</td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6">No hay órdenes registradas.</td>
-          </tr>
+  <form class="order-filters" aria-label="Filtros de órdenes" (submit)="applyFilters($event)">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Estado</mat-label>
+      <select matNativeControl [formField]="filters.estadoOrdenId">
+        <option value="">Todos los estados</option>
+        @for (state of states(); track state.id) {
+          <option [value]="state.id.toString()">{{ state.nombre }}</option>
         }
-      </tbody>
-    </table>
-  </div>
+      </select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Tipo de mantenimiento</mat-label>
+      <select matNativeControl [formField]="filters.tipoMantenimientoId">
+        <option value="">Todos los tipos</option>
+        @for (type of types(); track type.id) {
+          <option [value]="type.id.toString()">{{ type.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Prioridad</mat-label>
+      <select matNativeControl [formField]="filters.prioridadId">
+        <option value="">Todas las prioridades</option>
+        @for (priority of priorities(); track priority.id) {
+          <option [value]="priority.id.toString()">{{ priority.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Vehículo</mat-label>
+      <select matNativeControl [formField]="filters.activoId">
+        <option value="">Todos los vehículos</option>
+        @for (asset of assets(); track asset.id) {
+          <option [value]="asset.id.toString()">{{ asset.codigo }} · {{ asset.nombre }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Solicitud desde</mat-label>
+      <input matInput type="date" [formField]="filters.fechaInicio" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Solicitud hasta</mat-label>
+      <input matInput type="date" [formField]="filters.fechaFin" />
+    </mat-form-field>
+    <div class="filter-actions">
+      <button mat-flat-button type="submit">Aplicar filtros</button>
+      <button mat-button type="button" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
+    @if (dateError(); as error) {
+      <p class="date-error" role="alert">{{ error }}</p>
+    }
+  </form>
+}
+
+@let current = list();
+<app-view-state
+  [loading]="current.loading"
+  [error]="current.error"
+  [empty]="current.data?.meta?.total === 0"
+  emptyMessage="No hay órdenes que coincidan con los filtros."
+  (retry)="retry()"
+/>
+@if (current.data && current.data.meta.total > 0) {
+  @let pagination = current.data.meta;
+  @if (current.data.data.length > 0) {
+    <div class="table-container">
+      <table>
+        <caption class="sr-only">
+          Órdenes de mantenimiento
+        </caption>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Vehículo</th>
+            <th>Tipo</th>
+            <th>Fecha de solicitud (UTC)</th>
+            <th>Días</th>
+            <th>Solicitante</th>
+            <th>Prioridad</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of current.data.data; track order.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/ordenes', order.id]">{{ order.codigo }}</a>
+                @if (costReportAllowed()) {
+                  <a mat-button [routerLink]="['/ordenes', order.id, 'costos']">Costos</a>
+                }
+              </td>
+              <td>
+                {{ order.activo.codigo }}<small>{{ order.activo.nombre }}</small>
+              </td>
+              <td>{{ order.tipoMantenimiento.nombre }}</td>
+              <td>{{ order.fechaSolicitud | date: 'dd/MM/yyyy': 'UTC' }}</td>
+              <td>{{ order.diasTranscurridos ?? '—' }}</td>
+              <td>{{ order.usuarioSolicitante.nombreCompleto }}</td>
+              <td>{{ order.prioridad?.nombre || 'Sin definir' }}</td>
+              <td><app-status-badge [label]="order.estadoOrden.nombre" [tone]="tone(order.estadoOrden.id)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <nav class="order-pagination" aria-label="Paginación de órdenes">
+    @if (pagination.page > pagination.totalPages) {
+      <span role="status">Esta página ya no está disponible.</span>
+      <button mat-button type="button" (click)="goToPage(pagination.totalPages)">Ir a la última página</button>
+    } @else {
+      <span role="status">{{ pagination.total }} {{ pagination.total === 1 ? 'orden' : 'órdenes' }} · Página {{ pagination.page }} de {{ pagination.totalPages }}</span>
+      <div>
+        <button mat-button type="button" [disabled]="!pagination.hasPrevPage" (click)="goToPage(pagination.page - 1)">Anterior</button>
+        <button mat-button type="button" [disabled]="!pagination.hasNextPage" (click)="goToPage(pagination.page + 1)">Siguiente</button>
+      </div>
+    }
+  </nav>
 }

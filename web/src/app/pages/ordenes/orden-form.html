@@ -1,0 +1,59 @@
+<a mat-button routerLink="/ordenes">Volver a órdenes</a>
+<app-page-intro title="Nueva solicitud" description="Indicá el activo y el mantenimiento que necesita." />
+<app-view-state [loading]="loading()" [error]="loadError()" [empty]="!ready()"
+  emptyMessage="Se requiere al menos un activo, un tipo de mantenimiento y una prioridad."
+  (retry)="load()" />
+@if (!loading() && !loadError() && ready()) {
+  <form class="order-card" novalidate (submit)="save($event)">
+    <fieldset [disabled]="saving()" class="order-fields">
+      <legend>Datos de la solicitud</legend>
+      <mat-form-field appearance="outline">
+        <mat-label>Activo</mat-label>
+        <mat-select [formField]="fields.activoId">
+          @for (asset of assets(); track asset.id) {
+            <mat-option [value]="asset.id">{{ asset.codigo }} · {{ asset.nombre }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ fields.activoId().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+      @if (maintenanceOnly()) {
+        <p class="order-notice order-wide" role="status">El activo está En Mantenimiento. Solo se admite una solicitud de Emergencia.</p>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo de mantenimiento</mat-label>
+        <mat-select [formField]="fields.tipoMantenimientoId">
+          @for (type of availableTypes(); track type.id) {
+            <mat-option [value]="type.id">{{ type.clase.nombre }} · {{ type.nombre }}</mat-option>
+          } @empty {
+            <mat-option disabled>No hay tipos disponibles para este activo</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ fields.tipoMantenimientoId().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Prioridad</mat-label>
+        <mat-select [formField]="fields.prioridadId">
+          @for (priority of priorities(); track priority.id) {
+            <mat-option [value]="priority.id">{{ priority.nombre }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ fields.prioridadId().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="order-wide">
+        <mat-label>Motivo</mat-label>
+        <textarea matInput rows="4" [formField]="fields.motivo"></textarea>
+        <mat-hint>Mínimo 10 caracteres</mat-hint>
+        <mat-error>{{ fields.motivo().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+    </fieldset>
+    @if (saveError()) {
+      <p class="order-error" role="alert">{{ saveError() }}</p>
+    }
+    <div class="form-actions">
+      <a mat-button routerLink="/ordenes">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Registrar solicitud' }}
+      </button>
+    </div>
+  </form>
+}

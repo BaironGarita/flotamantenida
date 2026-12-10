@@ -1,0 +1,209 @@
+<a mat-button routerLink="/vehiculos"><span aria-hidden="true">←</span> Volver a activos</a>
+<app-page-intro
+  [title]="editing ? 'Editar activo' : 'Nuevo activo'"
+  description="Registra los datos del vehículo y su imagen representativa."
+/>
+@if (loading()) {
+  <p role="status">Cargando activo...</p>
+} @else if (loadError()) {
+  <div role="alert">
+    <p>{{ loadError() }}</p>
+    <button mat-stroked-button (click)="load()">Reintentar</button>
+  </div>
+} @else if (savedId(); as id) {
+  <section class="asset-form" aria-live="polite">
+    <p>
+      Los datos del activo ya están guardados. Puedes reintentar la imagen sin volver a registrar el
+      activo.
+    </p>
+    @if (imagePreview(); as preview) {
+      <img class="asset-preview" [authenticatedImage]="preview" alt="Imagen seleccionada" />
+    }
+    @if (imageError()) {
+      <p role="alert">{{ imageError() }}</p>
+    }
+    <label for="retry-image">Elegir otra imagen (JPG, PNG o WEBP, máximo 2 MB)</label>
+    <input
+      id="retry-image"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      (change)="selectImage($event)"
+      [disabled]="saving()"
+    />
+    <button
+      mat-flat-button
+      type="button"
+      (click)="retryImage()"
+      [disabled]="saving() || !imagePreview()"
+    >
+      {{ saving() ? 'Cargando...' : 'Reintentar imagen' }}
+    </button>
+    <a mat-button [routerLink]="['/vehiculos', id]">Continuar al detalle con los datos guardados</a>
+  </section>
+} @else {
+  <form class="asset-form" (submit)="save($event)" novalidate>
+    @if (formError()) {
+      <div class="form-error" role="alert">{{ formError() }}</div>
+    }
+    @for (error of serverErrors(); track error.field) {
+      <p class="form-error" role="alert">{{ error.label }}: {{ error.message }}</p>
+    }
+    <div class="field-grid">
+      <mat-form-field appearance="outline"
+        ><mat-label>Código</mat-label><input matInput [formField]="assetForm.codigo" />
+        @if (assetForm.codigo().touched() && assetForm.codigo().invalid()) {
+          <mat-error>{{ assetForm.codigo().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Placa</mat-label><input matInput [formField]="assetForm.placa" />
+        @if (assetForm.placa().touched() && assetForm.placa().invalid()) {
+          <mat-error>{{ assetForm.placa().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <mat-form-field appearance="outline"
+      ><mat-label>Nombre</mat-label><input matInput [formField]="assetForm.nombre" />
+      @if (assetForm.nombre().touched() && assetForm.nombre().invalid()) {
+        <mat-error>{{ assetForm.nombre().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline"
+      ><mat-label>Descripción</mat-label
+      ><textarea matInput rows="3" [formField]="assetForm.descripcion"></textarea>
+      @if (assetForm.descripcion().touched() && assetForm.descripcion().invalid()) {
+        <mat-error>{{ assetForm.descripcion().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    <div class="field-grid">
+      <mat-form-field appearance="outline"
+        ><mat-label>Modelo (obligatorio)</mat-label
+        ><mat-select [formField]="assetForm.modeloId">
+          @for (item of models(); track item.id) {
+            <mat-option [value]="item.id">{{ item.marca?.nombre }} · {{ item.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (assetForm.modeloId().touched() && assetForm.modeloId().invalid()) {
+          <mat-error>{{ assetForm.modeloId().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Categoría (obligatorio)</mat-label
+        ><mat-select [formField]="assetForm.categoriaId">
+          @for (item of availableCategories(); track item.id) {
+            <mat-option [value]="item.id">{{ item.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (assetForm.categoriaId().touched() && assetForm.categoriaId().invalid()) {
+          <mat-error>{{ assetForm.categoriaId().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Combustible (obligatorio)</mat-label
+        ><mat-select [formField]="assetForm.tipoCombustibleId">
+          @for (item of fuels(); track item.id) {
+            <mat-option [value]="item.id">{{ item.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (assetForm.tipoCombustibleId().touched() && assetForm.tipoCombustibleId().invalid()) {
+          <mat-error>{{ assetForm.tipoCombustibleId().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Criticidad (obligatorio)</mat-label
+        ><mat-select [formField]="assetForm.nivelCriticidadId">
+          @for (item of criticalities(); track item.id) {
+            <mat-option [value]="item.id">{{ item.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (assetForm.nivelCriticidadId().touched() && assetForm.nivelCriticidadId().invalid()) {
+          <mat-error>{{ assetForm.nivelCriticidadId().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="field-grid">
+      <mat-form-field appearance="outline"
+        ><mat-label>Año (obligatorio)</mat-label
+        ><input matInput type="number" [formField]="assetForm.anio" />
+        @if (assetForm.anio().touched() && assetForm.anio().invalid()) {
+          <mat-error>{{ assetForm.anio().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Fecha de adquisición</mat-label
+        ><input matInput type="date" [formField]="assetForm.fechaAdquisicion" />
+        @if (assetForm.fechaAdquisicion().touched() && assetForm.fechaAdquisicion().invalid()) {
+          <mat-error>{{ assetForm.fechaAdquisicion().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Valor de referencia (obligatorio)</mat-label
+        ><input matInput type="number" [formField]="assetForm.valorReferencia" />
+        @if (assetForm.valorReferencia().touched() && assetForm.valorReferencia().invalid()) {
+          <mat-error>{{ assetForm.valorReferencia().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Kilometraje de registro (obligatorio)</mat-label
+        ><input matInput type="number" [formField]="assetForm.kilometrajeRegistro" />
+        @if (
+          assetForm.kilometrajeRegistro().touched() && assetForm.kilometrajeRegistro().invalid()
+        ) {
+          <mat-error>{{ assetForm.kilometrajeRegistro().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>Kilometraje actual (obligatorio)</mat-label
+        ><input matInput type="number" [formField]="assetForm.kilometrajeActual" />
+        @if (assetForm.kilometrajeActual().touched() && assetForm.kilometrajeActual().invalid()) {
+          <mat-error>{{ assetForm.kilometrajeActual().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <section class="image-field">
+      <label for="asset-image">Imagen representativa (JPG, PNG o WEBP, máximo 2 MB)</label>
+      @if (imagePreview() || currentImage(); as image) {
+        <img class="asset-preview" [authenticatedImage]="image" alt="Vista previa del activo" />
+      } @else {
+        <p>Sin imagen seleccionada.</p>
+      }
+      <input
+        id="asset-image"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="selectImage($event)"
+        [disabled]="saving()"
+      />
+      @if (imageError()) {
+        <p class="form-error" role="alert">{{ imageError() }}</p>
+      }
+      @if (imagePreview() || imageError()) {
+        <button mat-button type="button" (click)="clearImage()" [disabled]="saving()">
+          Descartar selección de imagen
+        </button>
+      }
+    </section>
+    @if (pendingFields().length > 0) {
+      <section class="pending-fields" role="status" aria-live="polite">
+        <strong>Para guardar, completá o corregí estos campos:</strong>
+        <ul>
+          @for (field of pendingFields(); track field.label) {
+            <li>
+              <strong>{{ field.label }}:</strong> {{ field.message }}
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <div class="form-actions">
+      <a mat-button [routerLink]="editing ? ['/vehiculos', editingId] : ['/vehiculos']">Cancelar</a
+      ><button
+        mat-flat-button
+        type="submit"
+        [disabled]="saving() || assetForm().invalid() || !!imageError()"
+      >
+        {{ saving() ? 'Guardando...' : editing ? 'Guardar cambios' : 'Crear activo' }}
+      </button>
+    </div>
+  </form>
+}

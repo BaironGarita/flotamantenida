@@ -1,0 +1,60 @@
+<app-page-intro
+  title="Categorías"
+  description="Clasificación de vehículos y parámetros de mantenimiento preventivo."
+/>
+<div class="list-actions">
+  <span>{{ categories().length }} categorías activas</span>
+  @if (canEdit()) {
+    <a mat-flat-button routerLink="/categorias/nueva"><mat-icon>add</mat-icon> Nueva categoría</a>
+  }
+</div>
+<app-view-state
+  [loading]="loading()"
+  [error]="error()"
+  [empty]="empty()"
+  emptyMessage="No hay categorías activas registradas."
+  (retry)="load()"
+/>
+@if (!loading() && !error() && !empty()) {
+  <div class="table-container">
+    <table mat-table [dataSource]="categories()" aria-label="Categorías de activos">
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let category">
+          <strong>{{ category.nombre }}</strong
+          ><small>{{ category.descripcion || 'Sin descripción' }}</small>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="intervalo">
+        <th mat-header-cell *matHeaderCellDef>Intervalo preventivo</th>
+        <td mat-cell *matCellDef="let category">{{ category.variablePreventiva || 'kilometraje' }} · {{ category.intervaloKm | number }} {{ category.unidadPreventiva || 'km' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="aviso">
+        <th mat-header-cell *matHeaderCellDef>Aviso preventivo</th>
+        <td mat-cell *matCellDef="let category">{{ category.porcentajeAviso }}% del intervalo</td>
+      </ng-container>
+      <ng-container matColumnDef="cantidad">
+        <th mat-header-cell *matHeaderCellDef>Activos asociados</th>
+        <td mat-cell *matCellDef="let category">
+          {{ category.cantidadActivos | number: '1.0-0' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let category" class="actions">
+          <a mat-button [routerLink]="['/categorias', category.id]">Ver detalle</a>
+          @if (canEdit()) {
+    <a
+            mat-icon-button
+            [routerLink]="['/categorias', category.id, 'editar']"
+            [attr.aria-label]="'Editar ' + category.nombre"
+            ><mat-icon>edit</mat-icon></a
+          >
+  }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+}

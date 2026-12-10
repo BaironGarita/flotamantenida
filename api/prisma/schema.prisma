@@ -6,9 +6,9 @@
 // =====================================================================
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   importFileExtension = ""
 }
 
@@ -40,10 +40,12 @@ model Usuario {
   fechaCreacion  DateTime  @default(now()) @map("fecha_creacion")
   ultimoAcceso   DateTime? @map("ultimo_acceso")
 
-  rol                Rol                     @relation(fields: [rolId], references: [id], onDelete: Restrict)
-  ordenesSolicitadas OrdenMantenimiento[]
-  historialActivos   HistorialEstadoActivo[]
-  historialOrdenes   HistorialEstadoOrden[]
+  rol                     Rol                             @relation(fields: [rolId], references: [id], onDelete: Restrict)
+  ordenesSolicitadas      OrdenMantenimiento[]
+  historialActivos        HistorialEstadoActivo[]
+  historialOrdenes        HistorialEstadoOrden[]
+  lecturasPreventivas     LecturaPreventiva[]
+  evaluacionesPreventivas EjecucionEvaluacionPreventiva[]
 
   @@map("usuarios")
 }
@@ -164,13 +166,19 @@ model Modelo {
 // D. ACTIVOS (VEHÍCULOS)
 // =====================================================================
 
+enum VariablePreventiva {
+  kilometraje
+}
+
 model CategoriaActivo {
-  id             Int     @id @default(autoincrement())
-  nombre         String  @unique @db.VarChar(100)
-  descripcion    String? @db.VarChar(255)
-  intervaloKm    Int     @map("intervalo_km") @db.UnsignedInt // cada cuántos km toca preventivo
-  margenAlertaKm Int     @map("margen_alerta_km") @db.UnsignedInt // "próximo a vencer" si faltan <= X km
-  activo         Boolean @default(true)
+  id              Int     @id @default(autoincrement())
+  nombre          String  @unique @db.VarChar(100)
+  descripcion     String? @db.VarChar(255)
+  intervaloKm     Int     @map("intervalo_km") @db.UnsignedInt // cada cuántos km toca preventivo
+  margenAlertaKm  Int     @map("margen_alerta_km") @db.UnsignedInt // "próximo a vencer" si faltan <= X km
+  porcentajeAviso Int     @default(80) @map("porcentaje_aviso") @db.UnsignedTinyInt
+  variablePreventiva VariablePreventiva @default(kilometraje) @map("variable_preventiva")
+  activo          Boolean @default(true)
 
   activos Activo[]
 
@@ -178,33 +186,52 @@ model CategoriaActivo {
 }
 
 model Activo {
-  id                  Int      @id @default(autoincrement())
-  codigo              String   @unique @db.VarChar(20) // PREFIJO-#### (CPE-0001)
-  nombre              String   @db.VarChar(100)
-  descripcion         String?  @db.VarChar(500)
-  placa               String   @unique @db.VarChar(20)
-  modeloId            Int      @map("modelo_id")
-  anio                Int      @db.UnsignedSmallInt
-  tipoCombustibleId   Int      @map("tipo_combustible_id")
-  categoriaId         Int      @map("categoria_id")
-  nivelCriticidadId   Int      @map("nivel_criticidad_id")
-  estadoActivoId      Int      @map("estado_activo_id")
-  fechaAdquisicion    DateTime @map("fecha_adquisicion") @db.Date
-  valorReferencia     Decimal  @map("valor_referencia") @db.Decimal(14, 2)
-  kilometrajeRegistro Int      @map("kilometraje_registro") @db.UnsignedInt // km al darlo de alta
-  kilometrajeActual   Int      @map("kilometraje_actual") @db.UnsignedInt
-  imagenUrl           String?  @map("imagen_url") @db.VarChar(500)
-  fechaCreacion       DateTime @default(now()) @map("fecha_creacion")
+  id                        Int      @id @default(autoincrement())
+  codigo                    String   @unique @db.VarChar(20) // PREFIJO-#### (CPE-0001)
+  nombre                    String   @db.VarChar(100)
+  descripcion               String?  @db.VarChar(500)
+  placa                     String   @unique @db.VarChar(20)
+  modeloId                  Int      @map("modelo_id")
+  anio                      Int      @db.UnsignedSmallInt
+  tipoCombustibleId         Int      @map("tipo_combustible_id")
+  categoriaId               Int      @map("categoria_id")
+  nivelCriticidadId         Int      @map("nivel_criticidad_id")
+  estadoActivoId            Int      @map("estado_activo_id")
+  fechaAdquisicion          DateTime @map("fecha_adquisicion") @db.Date
+  valorReferencia           Decimal  @map("valor_referencia") @db.Decimal(14, 2)
+  kilometrajeRegistro       Int      @map("kilometraje_registro") @db.UnsignedInt // km al darlo de alta
+  kilometrajeActual         Int      @map("kilometraje_actual") @db.UnsignedInt
+  kilometrajeBasePreventivo Int      @default(0) @map("kilometraje_base_preventivo") @db.UnsignedInt
+  imagenUrl                 String?  @map("imagen_url") @db.VarChar(500)
+  fechaCreacion             DateTime @default(now()) @map("fecha_creacion")
 
-  modelo          Modelo                  @relation(fields: [modeloId], references: [id], onDelete: Restrict)
-  tipoCombustible TipoCombustible         @relation(fields: [tipoCombustibleId], references: [id], onDelete: Restrict)
-  categoria       CategoriaActivo         @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  nivelCriticidad NivelCriticidad         @relation(fields: [nivelCriticidadId], references: [id], onDelete: Restrict)
-  estadoActivo    EstadoActivo            @relation(fields: [estadoActivoId], references: [id], onDelete: Restrict)
-  ordenes         OrdenMantenimiento[]
-  historial       HistorialEstadoActivo[]
+  modelo                  Modelo                          @relation(fields: [modeloId], references: [id], onDelete: Restrict)
+  tipoCombustible         TipoCombustible                 @relation(fields: [tipoCombustibleId], references: [id], onDelete: Restrict)
+  categoria               CategoriaActivo                 @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  nivelCriticidad         NivelCriticidad                 @relation(fields: [nivelCriticidadId], references: [id], onDelete: Restrict)
+  estadoActivo            EstadoActivo                    @relation(fields: [estadoActivoId], references: [id], onDelete: Restrict)
+  ordenes                 OrdenMantenimiento[]
+  historial               HistorialEstadoActivo[]
+  lecturasPreventivas     LecturaPreventiva[]
+  evaluacionesPreventivas ResultadoEvaluacionPreventiva[]
+  ordenPreventivaAbierta  OrdenPreventivaAbierta?
 
   @@map("activos")
+}
+
+model LecturaPreventiva {
+  id           Int      @id @default(autoincrement())
+  activoId     Int      @map("activo_id")
+  usuarioId    Int      @map("usuario_id")
+  kilometraje  Int      @db.UnsignedInt
+  fechaLectura DateTime @default(now()) @map("fecha_lectura")
+
+  activo     Activo                          @relation(fields: [activoId], references: [id], onDelete: Restrict)
+  usuario    Usuario                         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  resultados ResultadoEvaluacionPreventiva[]
+
+  @@index([activoId, fechaLectura, id])
+  @@map("lecturas_preventivas")
 }
 
 // =====================================================================
@@ -343,17 +370,62 @@ model OrdenMantenimiento {
   fechaCierre            DateTime? @map("fecha_cierre")
   costoTotal             Decimal   @default(0) @map("costo_total") @db.Decimal(14, 2) // se fija al completar
 
-  activo             Activo                  @relation(fields: [activoId], references: [id], onDelete: Restrict)
-  tipoMantenimiento  TipoMantenimiento       @relation(fields: [tipoMantenimientoId], references: [id], onDelete: Restrict)
-  prioridad          Prioridad?              @relation(fields: [prioridadId], references: [id], onDelete: Restrict)
-  estadoOrden        EstadoOrden             @relation(fields: [estadoOrdenId], references: [id], onDelete: Restrict)
-  usuarioSolicitante Usuario                 @relation(fields: [usuarioSolicitanteId], references: [id], onDelete: Restrict)
-  tecnicos           OrdenTecnico[]
-  repuestos          OrdenRepuesto[]
-  historial          HistorialEstadoOrden[]
-  historialActivos   HistorialEstadoActivo[]
+  activo                 Activo                  @relation(fields: [activoId], references: [id], onDelete: Restrict)
+  tipoMantenimiento      TipoMantenimiento       @relation(fields: [tipoMantenimientoId], references: [id], onDelete: Restrict)
+  prioridad              Prioridad?              @relation(fields: [prioridadId], references: [id], onDelete: Restrict)
+  estadoOrden            EstadoOrden             @relation(fields: [estadoOrdenId], references: [id], onDelete: Restrict)
+  usuarioSolicitante     Usuario                 @relation(fields: [usuarioSolicitanteId], references: [id], onDelete: Restrict)
+  tecnicos               OrdenTecnico[]
+  repuestos              OrdenRepuesto[]
+  historial              HistorialEstadoOrden[]
+  historialActivos       HistorialEstadoActivo[]
+  ordenPreventivaAbierta OrdenPreventivaAbierta?
 
   @@map("ordenes_mantenimiento")
+}
+
+model OrdenPreventivaAbierta {
+  activoId Int @map("activo_id")
+  ordenId  Int @unique @map("orden_id")
+
+  activo Activo             @relation(fields: [activoId], references: [id], onDelete: Restrict)
+  orden  OrdenMantenimiento @relation(fields: [ordenId], references: [id], onDelete: Restrict)
+
+  @@id([activoId])
+  @@map("ordenes_preventivas_abiertas")
+}
+
+model EjecucionEvaluacionPreventiva {
+  id          Int      @id @default(autoincrement())
+  usuarioId   Int      @map("usuario_id")
+  ejecutadaEn DateTime @default(now()) @map("ejecutada_en")
+
+  usuario    Usuario                         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  resultados ResultadoEvaluacionPreventiva[]
+
+  @@map("ejecuciones_evaluacion_preventiva")
+}
+
+model ResultadoEvaluacionPreventiva {
+  id                Int      @id @default(autoincrement())
+  ejecucionId       Int      @map("ejecucion_id")
+  activoId          Int      @map("activo_id")
+  lecturaId         Int?     @map("lectura_id")
+  estado            String   @db.VarChar(20)
+  kilometrajeActual Int?     @map("kilometraje_actual") @db.UnsignedInt
+  kilometrajeBase   Int      @map("kilometraje_base") @db.UnsignedInt
+  usoAcumuladoKm    Int?     @map("uso_acumulado_km") @db.UnsignedInt
+  umbralKm          Int      @map("umbral_km") @db.UnsignedInt
+  porcentajeUso     Decimal? @map("porcentaje_uso") @db.Decimal(14, 2)
+  porcentajeAviso   Int      @map("porcentaje_aviso") @db.UnsignedTinyInt
+
+  ejecucion EjecucionEvaluacionPreventiva @relation(fields: [ejecucionId], references: [id], onDelete: Restrict)
+  activo    Activo                        @relation(fields: [activoId], references: [id], onDelete: Restrict)
+  lectura   LecturaPreventiva?            @relation(fields: [lecturaId], references: [id], onDelete: Restrict)
+
+  @@unique([ejecucionId, activoId])
+  @@index([activoId, ejecucionId])
+  @@map("resultados_evaluacion_preventiva")
 }
 
 // Técnicos de la orden: horas y tarifa histórica (costo = horas * tarifa)

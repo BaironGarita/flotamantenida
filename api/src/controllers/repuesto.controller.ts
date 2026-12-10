@@ -18,6 +18,9 @@ export class RepuestoController {
     const resultado = await repuestoService.obtenerPorId(parseId(request.params.id));
     return sendSuccess(response, repuestoResponseDto(resultado));
   };
+  listarProveedores = async (request: Request, response: Response) => {
+    return sendSuccess(response, await repuestoService.listarProveedores(parseId(request.params.id)));
+  };
   crear = async (request: Request, response: Response) => sendCreated(response, repuestoResponseDto(await repuestoService.crear(request.body)), "Repuesto creado correctamente");
   actualizar = async (request: Request, response: Response) => sendSuccess(response, repuestoResponseDto(await repuestoService.actualizar(parseId(request.params.id), request.body)), "Repuesto actualizado correctamente");
   asociarProveedor = async (request: Request, response: Response) => sendCreated(response, repuestoProveedorResponseDto(await repuestoService.asociarProveedor(parseId(request.params.id), request.body)), "Proveedor asociado correctamente");

@@ -1,0 +1,51 @@
+<a mat-button routerLink="/especialidades">← Volver al listado</a>
+<app-page-intro
+  [title]="editing ? 'Editar especialidad' : 'Registrar especialidad'"
+  description="Completá los datos obligatorios y revisá los mensajes antes de guardar."
+/>
+<app-view-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
+@if (!loading() && !loadError()) {
+  <form class="category-form" (submit)="save($event)" novalidate>
+    @if (formError()) {
+      <div class="form-error" role="alert">{{ formError() }}</div>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Nombre (obligatorio)</mat-label
+      ><input matInput type="text" [formField]="specialtyForm.nombre" />
+      @if (specialtyForm.nombre().touched() && specialtyForm.nombre().invalid()) {
+        <mat-error>{{ specialtyForm.nombre().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['nombre']) {
+      <p class="form-error" role="alert">Nombre: {{ fieldErrors()['nombre'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Descripción (obligatorio)</mat-label
+      ><textarea matInput rows="3" [formField]="specialtyForm.descripcion"></textarea>
+      @if (specialtyForm.descripcion().touched() && specialtyForm.descripcion().invalid()) {
+        <mat-error>{{ specialtyForm.descripcion().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['descripcion']) {
+      <p class="form-error" role="alert">Descripción: {{ fieldErrors()['descripcion'] }}</p>
+    }
+
+    @if (pendingFields().length) {
+      <section class="form-warning" role="status">
+        <strong>Para guardar, revisá:</strong>
+        <ul>
+          @for (field of pendingFields(); track field.label) {
+            <li>{{ field.label }}: {{ field.message }}</li>
+          }
+        </ul>
+      </section>
+    }
+    <div class="form-actions">
+      <a mat-button [routerLink]="editing ? ['/especialidades', editingId] : ['/especialidades']"
+        >Cancelar</a
+      ><button mat-flat-button type="submit" [disabled]="saving() || specialtyForm().invalid()">
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+}

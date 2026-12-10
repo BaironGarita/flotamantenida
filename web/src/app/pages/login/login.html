@@ -1,0 +1,29 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <span class="login-mark" aria-hidden="true">FM</span>
+    <h1 id="login-title">Iniciar sesión</h1>
+    <p>Ingrese sus credenciales para acceder a Flota Mantenida.</p>
+    <form (submit)="login($event)" novalidate>
+      @if (formError()) {
+        <p class="form-error" role="alert">{{ formError() }}</p>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Correo electrónico</mat-label>
+        <input matInput type="email" autocomplete="username" [formField]="loginForm.correo" />
+        @if (loginForm.correo().touched() && loginForm.correo().invalid()) {
+          <mat-error>{{ loginForm.correo().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput type="password" autocomplete="current-password" [formField]="loginForm.contrasena" />
+        @if (loginForm.contrasena().touched() && loginForm.contrasena().invalid()) {
+          <mat-error>{{ loginForm.contrasena().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="saving() || loginForm().invalid()">
+        {{ saving() ? 'Ingresando...' : 'Ingresar' }}
+      </button>
+    </form>
+  </section>
+</main>

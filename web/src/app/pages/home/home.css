@@ -6,8 +6,10 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
-  padding: 56px;
+  padding: clamp(30px, 5vw, 56px);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  animation: rise-in 550ms ease both;
 }
 .hero h1 {
   font-size: clamp(42px, 5vw, 68px);
@@ -49,8 +51,9 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #009b72;
+  background: var(--accent);
   margin-right: 8px;
+  animation: status-pulse 2.2s ease-in-out infinite;
 }
 .hero-visual {
   position: relative;
@@ -66,7 +69,7 @@
   width: 270px;
   height: 270px;
   max-width: 90%;
-  background: var(--lavender);
+  background: linear-gradient(135deg, var(--lavender), var(--accent-soft));
   border-radius: 50%;
   top: 0;
   left: 12%;
@@ -74,7 +77,7 @@
 .visual-label {
   position: relative;
   z-index: 2;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   display: flex;
@@ -83,9 +86,11 @@
   padding: 16px;
   width: max-content;
   margin: -10px auto 0;
+  box-shadow: var(--shadow-sm);
+  animation: float 4s ease-in-out infinite;
 }
 .visual-label mat-icon {
-  color: #008365;
+  color: var(--accent);
 }
 .visual-label strong {
   font-size: 12px;
@@ -115,15 +120,34 @@
 }
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
 }
 .summary-card {
-  padding: 26px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: white;
-  box-shadow: none;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+  animation: rise-in 550ms ease both;
+}
+.summary-card:nth-child(2) {
+  animation-delay: 80ms;
+}
+.summary-card:nth-child(3) {
+  animation-delay: 160ms;
+}
+.summary-card:nth-child(4) {
+  animation-delay: 240ms;
+}
+.summary-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-5px);
 }
 .card-top {
   display: flex;
@@ -138,10 +162,16 @@
   background: var(--lavender);
   color: var(--primary);
   border-radius: 12px;
+  transition: transform 220ms ease, background-color 220ms ease;
+}
+.summary-card:hover .card-icon {
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.08) rotate(-4deg);
 }
 .card-number {
   font-size: 12px;
-  color: #aaa3b9;
+  color: var(--muted);
 }
 .summary-card h3 {
   font-size: 17px;
@@ -156,6 +186,37 @@
 .summary-card a {
   align-self: start;
   margin-left: -12px;
+}
+@media (min-width: 801px) {
+  .summary-card:nth-child(n + 5) {
+    margin-top: 2px;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes status-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(15, 159, 138, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(15, 159, 138, 0);
+  }
 }
 @media (max-width: 800px) {
   .hero {
@@ -172,7 +233,7 @@
     display: none;
   }
   .summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
   .summary-card p {
     min-height: 0;
@@ -196,5 +257,8 @@
   }
   .section-heading h2 {
     font-size: 22px;
+  }
+  .summary-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -1210,7 +1210,7 @@
           ]
         },
         {
-          "name": "Desactivar categoría sin activos asociados",
+          "name": "Eliminar categoría sin activos asociados",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1224,7 +1224,27 @@
                 "exec": [
                   "pm.test(\"Estado HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "const body = pm.response.json();",
-                  "pm.test(\"Respuesta uniforme\", function () { pm.expect(body.success).to.be.oneOf([true, false]); });"
+                  "pm.test(\"Categoría eliminada\", function () { pm.expect(body.success).to.eql(true); pm.expect(body.data.cantidadActivos).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar categoría eliminada [404]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categoriaActivo/{{categoriaCrudId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Categoría ya no existe\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error uniforme\", () => { const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.statusCode).to.eql(404); });"
                 ]
               }
             }
@@ -3944,6 +3964,327 @@
                   "pm.test(\"Código HTTP esperado\", () => pm.response.to.have.status(404));",
                   "const json = pm.response.json();",
                   "pm.test(\"Respuesta uniforme\", () => { pm.expect(json.statusCode).to.eql(pm.response.code); pm.expect(json.success).to.eql(pm.response.code < 400); pm.expect(json.message).to.be.a(\"string\"); if (!json.success) { pm.expect(json.error).to.be.a(\"string\"); pm.expect(json.timestamp).to.be.a(\"string\"); pm.expect(json.path).to.be.a(\"string\"); } });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validaciones Avance 2",
+      "description": "Casos inválidos que deben rechazarse antes de consultar o escribir en la base. No requieren ejecutar el seed ni crear registros. Cada prueba verifica el HTTP 400 y el campo del error.",
+      "item": [
+        {
+          "name": "Categoría sin descripción [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categoriaActivo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Validación Avance 2\",\n  \"intervaloKm\": 15000,\n  \"margenAlertaKm\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en descripcion\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"descripcion\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intervalo preventivo en cero [400]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categoriaActivo/{{categoriaActivoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intervaloKm\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en intervaloKm\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"intervaloKm\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Especialidad sin descripción [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/especialidad",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Validación Avance 2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en descripcion\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"descripcion\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Proveedor sin condiciones generales [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/proveedor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cedulaJuridica\": \"3-101-123456\",\n  \"nombre\": \"Proveedor de validación\",\n  \"contacto\": \"Contacto de prueba\",\n  \"telefono\": \"88888888\",\n  \"correo\": \"validacion@example.com\",\n  \"direccion\": \"San José\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en condicionesGenerales\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"condicionesGenerales\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tarifa por hora en cero [400]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tecnico/{{tecnicoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarifaHora\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en tarifaHora\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"tarifaHora\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Certificación con fecha futura [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tecnico/{{tecnicoId}}/especialidades",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"especialidadId\": 1,\n  \"nivelCertificacionId\": 1,\n  \"fechaCertificacion\": \"2099-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en fechaCertificacion\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"fechaCertificacion\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Precio del proveedor en cero [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/repuesto/{{repuestoId}}/proveedores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proveedorId\": 1,\n  \"precio\": 0,\n  \"tiempoEntregaDias\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en precio\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"precio\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrega del proveedor en cero días [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/repuesto/{{repuestoId}}/proveedores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proveedorId\": 1,\n  \"precio\": 1000,\n  \"tiempoEntregaDias\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en tiempoEntregaDias\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"tiempoEntregaDias\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Adquisición con fecha futura [400]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/activo/{{activoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaAdquisicion\": \"2099-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Datos inválidos responden 400\", () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Error identificado en fechaAdquisicion\", () => { pm.expect(json.success).to.eql(false); pm.expect(json.validationErrors.some(error => error.field === \"fechaAdquisicion\")).to.eql(true); });"
                 ]
               }
             }

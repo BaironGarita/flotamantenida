@@ -2,6 +2,7 @@ import { AppError } from "../utils/app-error";
 import { prisma } from "../config/prisma";
 import type { AssociateRepuestoProveedorDto, CreateRepuestoDto, UpdateRepuestoDto } from "../dtos/catalog-crud.dto";
 import { omitUndefined } from "../utils/omit-undefined";
+import { rankSuppliers } from "../utils/rank-suppliers";
 
 export const repuestoService = {
   async listar(stockBajo = false) {
@@ -21,6 +22,17 @@ export const repuestoService = {
     });
     if (!resultado) throw AppError.notFound("Repuesto no encontrado");
     return this.withCalculated(resultado, resultado.proveedores?.length ?? 0);
+  },
+
+  async listarProveedores(id: number) {
+    await this.obtenerPorId(id);
+    const relaciones = await prisma.repuestoProveedor.findMany({
+      where: { repuestoId: id },
+      include: { proveedor: true },
+    });
+    if (relaciones.length === 0) return [];
+
+    return rankSuppliers(relaciones);
   },
 
   withCalculated<T extends { stockActual?: number; stockMinimo?: number }>(row: T, cantidadProveedores: number) {

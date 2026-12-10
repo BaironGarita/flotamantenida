@@ -1,21 +1,21 @@
 @use 'sass:map';
 @use '@angular/material' as mat;
-// Paleta del ejemplo de la profesora, adaptada a Material 3.
+// Azul de confianza para la operación y turquesa para estados positivos.
 $primary-palette: map.merge(
-  mat.$violet-palette,
+  mat.$blue-palette,
   (
-    40: #5c47bd,
-    80: #cdc3ff,
-    90: #e8deff,
-    95: #f3eeff,
+    40: #2563a6,
+    80: #a9c9eb,
+    90: #d7e9f8,
+    95: #edf6fd,
   )
 );
 $secondary-palette: map.get($primary-palette, secondary);
 $tertiary-palette: map.merge(
-  mat.$cyan-palette,
+  mat.$green-palette,
   (
-    40: #006b56,
-    80: #15f5ba,
-    90: #a3f5d5,
+    40: #0f806f,
+    80: #7bd6c7,
+    90: #bceee5,
   )
 );

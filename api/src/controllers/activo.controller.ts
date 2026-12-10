@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { activoService } from "../services/activo.service";
 import { parseId } from "../utils/parse-id";
 import { sendSuccess, sendCreated, getPaginationParams, buildPaginationMeta, sendPaginated } from "../utils/http-response";
+import { getAuthenticatedUser } from "../middlewares/auth.middleware";
 
 export class ActivoController {
   listar = async (request: Request, response: Response) => {
@@ -15,7 +16,11 @@ export class ActivoController {
   };
 
   obtenerPorId = async (request: Request, response: Response) => {
-    const resultado = await activoService.obtenerPorId(parseId(request.params.id));
+    const user = getAuthenticatedUser(request);
+    const resultado = await activoService.obtenerPorId(
+      parseId(request.params.id),
+      user.role === "Solicitante/Consulta" ? user.id : undefined,
+    );
     return sendSuccess(response, activoResponseDto(resultado));
   };
 
@@ -23,8 +28,17 @@ export class ActivoController {
     return sendCreated(response, activoResponseDto(await activoService.crear(request.body)), "Vehículo creado correctamente");
   };
   actualizar = async (request: Request, response: Response) => {
-    return sendSuccess(response, activoResponseDto(await activoService.actualizar(parseId(request.params.id), request.body)), "Vehículo actualizado correctamente");
+    const usuarioId = getAuthenticatedUser(request).id;
+    return sendSuccess(response, activoResponseDto(await activoService.actualizar(parseId(request.params.id), request.body, usuarioId)), "Vehículo actualizado correctamente");
   };
-  cambiarEstado = async (request: Request, response: Response) => sendSuccess(response, activoResponseDto(await activoService.cambiarEstadoAdministrativo(parseId(request.params.id), request.body.estadoActivoId)), "Estado administrativo actualizado correctamente");
-  darDeBaja = async (request: Request, response: Response) => sendSuccess(response, activoResponseDto(await activoService.darDeBaja(parseId(request.params.id))), "Vehículo dado de baja correctamente");
+  cambiarEstado = async (request: Request, response: Response) => {
+    const usuarioId = getAuthenticatedUser(request).id;
+    const activo = await activoService.cambiarEstadoAdministrativo(parseId(request.params.id), request.body.estadoActivoId, usuarioId);
+    return sendSuccess(response, activoResponseDto(activo), "Estado administrativo actualizado correctamente");
+  };
+  darDeBaja = async (request: Request, response: Response) => {
+    const usuarioId = getAuthenticatedUser(request).id;
+    const activo = await activoService.darDeBaja(parseId(request.params.id), usuarioId);
+    return sendSuccess(response, activoResponseDto(activo), "Vehículo dado de baja correctamente");
+  };
 }

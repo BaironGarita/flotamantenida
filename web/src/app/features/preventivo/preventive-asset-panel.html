@@ -1,0 +1,130 @@
+<section class="preventive-panel" aria-labelledby="preventive-asset-title">
+  <div class="panel-heading">
+    <div>
+      <h2 id="preventive-asset-title">Seguimiento preventivo</h2>
+    </div>
+    <a mat-stroked-button routerLink="/preventivo">Ver evaluación general</a>
+  </div>
+
+  <app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+  @if (!loading() && !error() && data(); as summary) {
+    @let status = summary.estadoActual;
+    <div class="status-row">
+      <div>
+        @if (summary.reinicioPorCierre; as closure) {
+          <span class="label">Reinicio por cierre preventivo</span>
+          <strong>{{ closure.fechaCierre | date: 'dd/MM/yyyy, HH:mm' }}</strong>
+        } @else if (summary.ultimaEvaluacion; as evaluation) {
+          <span class="label">Última evaluación</span>
+          <strong>{{ evaluation.ejecutadaEn | date: 'dd/MM/yyyy, HH:mm' }}</strong>
+        } @else {
+          <strong>Pendiente de evaluación</strong>
+        }
+      </div>
+      <span [class]="'state-chip ' + statusTone(status.estado)">
+        {{ statusLabel(status.estado) }}
+      </span>
+    </div>
+
+    @if ((summary.reinicioPorCierre ?? summary.ultimaEvaluacion)?.necesitaEvaluacion) {
+      <div class="notice warning" role="status">
+        El kilometraje o la base cambió desde la evaluación general.
+      </div>
+    }
+    <div class="metric-grid">
+      <div>
+        <span class="label">Última lectura</span>
+        <strong>{{ status.kilometrajeActual === null ? '—' : (status.kilometrajeActual | number) + ' km' }}</strong>
+        @if (summary.ultimaLectura; as reading) {
+          <span>{{ reading.fechaLectura | date: 'dd/MM/yyyy' : 'UTC' }}</span>
+        }
+      </div>
+      <div><span class="label">Base preventiva</span><strong>{{ status.kilometrajeBase | number }} km</strong></div>
+      <div><span class="label">Uso del intervalo</span><strong>{{ status.usoAcumuladoKm === null ? '—' : (status.usoAcumuladoKm | number) + ' / ' + (status.umbralKm | number) + ' km' }}</strong></div>
+      <div><span class="label">Porcentaje consumido</span><strong>{{ status.porcentajeUso === null ? '—' : (status.porcentajeUso | number:'1.0-2') + '%' }}</strong></div>
+    </div>
+
+    @if (summary.ordenPreventivaAbierta; as order) {
+      <div class="order-banner">
+        <div>
+          <span class="label">Orden preventiva abierta</span>
+          <strong>{{ order.codigo }} · {{ order.estadoOrden.nombre }}</strong>
+        </div>
+        <a mat-flat-button [routerLink]="['/ordenes', order.id]">Ir a la orden <mat-icon>arrow_forward</mat-icon></a>
+      </div>
+    }
+
+    @if (canManage()) {
+      <div class="action-grid">
+        <form class="reading-form" (submit)="saveReading($event)">
+          <div>
+            <strong>Registrar lectura</strong>
+            <p>La lectura no puede ser menor al kilometraje anterior.</p>
+          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Kilometraje (km)</mat-label>
+            <input matInput type="number" [formField]="readingForm.kilometraje" />
+            @if (readingForm.kilometraje().touched() && readingForm.kilometraje().invalid()) {
+              <mat-error>{{ readingForm.kilometraje().errors()[0]?.message }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha de la lectura</mat-label>
+            <input matInput type="date" [formField]="readingForm.fechaLectura" />
+            @if (readingForm.fechaLectura().errors()[0]?.message; as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="savingReading()">
+            {{ savingReading() ? 'Guardando...' : 'Guardar lectura' }}
+          </button>
+        </form>
+        @if (readingError()) {
+          <div class="form-error" role="alert">{{ readingError() }}</div>
+        }
+      </div>
+
+      @if (canCreateOrder()) {
+        <div class="order-form" id="generar-orden-preventiva">
+          <div>
+            <strong>Generar orden preventiva</strong>
+            <p>Disponible para una evaluación vigente en estado Próximo o Vencido.</p>
+          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Tipo de mantenimiento</mat-label>
+            <mat-select [value]="selectedTypeId()" (selectionChange)="selectedTypeId.set($event.value)">
+              @for (type of types(); track type.id) {
+                <mat-option [value]="type.id">{{ type.nombre }} · {{ type.especialidad.nombre }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-flat-button type="button" [disabled]="selectedTypeId() === null || creatingOrder()" (click)="createOrder()">
+            {{ creatingOrder() ? 'Generando...' : 'Generar orden' }}
+          </button>
+        </div>
+      } @else if (typeError()) {
+        <div class="form-error" role="alert">
+          No se pudieron cargar los tipos de mantenimiento. <button mat-button type="button" (click)="load(summary.activo.id)">Reintentar</button>
+        </div>
+      }
+      @if (orderError()) {
+        <div class="form-error" role="alert">{{ orderError() }}</div>
+      }
+    }
+
+    @if (summary.lecturas.length) {
+      <div class="reading-history">
+        <h3>Lecturas recientes</h3>
+        <ul>
+          @for (reading of summary.lecturas; track reading.id) {
+            <li>
+              <strong>{{ reading.kilometraje | number }} km</strong>
+              <span>{{ reading.fechaLectura | date: 'dd/MM/yyyy, HH:mm' }}</span>
+              <span>{{ reading.usuario?.nombreCompleto || 'Usuario' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+</section>

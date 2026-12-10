@@ -1,5 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { authenticatedFetch } = require('./helpers/auth-test.cjs');
 
 process.env.LOG_LEVEL = 'silent';
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/flota_test';
@@ -29,7 +30,7 @@ after(async () => {
   await prisma.$disconnect();
 });
 async function request(route) {
-  const response = await fetch(base + route);
+  const response = await authenticatedFetch(base + route);
   const body = await response.json();
   // Comprobar el nuevo contrato antes de comparar los datos de las consultas previas.
   assert.equal(body.statusCode, response.status);

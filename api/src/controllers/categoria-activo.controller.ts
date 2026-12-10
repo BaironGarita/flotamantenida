@@ -16,5 +16,5 @@ export class CategoriaActivoController {
   };
   crear = async (request: Request, response: Response) => sendCreated(response, categoriaResponseDto(await categoriaActivoService.crear(request.body)), "Categoría creada correctamente");
   actualizar = async (request: Request, response: Response) => sendSuccess(response, categoriaResponseDto(await categoriaActivoService.actualizar(parseId(request.params.id), request.body)), "Categoría actualizada correctamente");
-  desactivar = async (request: Request, response: Response) => sendSuccess(response, categoriaResponseDto(await categoriaActivoService.desactivar(parseId(request.params.id))), "Categoría desactivada correctamente");
+  eliminar = async (request: Request, response: Response) => sendSuccess(response, categoriaResponseDto(await categoriaActivoService.eliminar(parseId(request.params.id))), "Categoría eliminada correctamente");
 }

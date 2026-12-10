@@ -1,5 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { authenticatedFetch } = require('./helpers/auth-test.cjs');
 
 // Las pruebas HTTP no requieren acceso a una base de datos.
 process.env.LOG_LEVEL = 'silent';
@@ -31,7 +32,7 @@ after(async () => {
 });
 
 async function request(route, options) {
-  const response = await fetch(base + route, options);
+  const response = await authenticatedFetch(base + route, options);
   const body = await response.json();
   // Comprobar el nuevo contrato antes de comparar los datos de las consultas previas.
   assert.equal(body.statusCode, response.status);

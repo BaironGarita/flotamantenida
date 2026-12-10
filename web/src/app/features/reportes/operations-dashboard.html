@@ -1,0 +1,175 @@
+<div class="dashboard-heading">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Resumen operativo de órdenes, mantenimiento preventivo e inventario.</p>
+  </div>
+  <button mat-stroked-button type="button" [disabled]="orders().loading && preventive().loading && stock().loading" (click)="load()">
+    <mat-icon>refresh</mat-icon> Actualizar
+  </button>
+</div>
+
+<form class="dashboard-dates" aria-label="Período de solicitudes" (submit)="applyDates($event)">
+  <p>Filtrá las tarjetas por fecha de solicitud (UTC).</p>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Solicitud desde</mat-label>
+    <input matInput type="date" [formField]="dates.fechaInicio" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Solicitud hasta</mat-label>
+    <input matInput type="date" [formField]="dates.fechaFin" />
+  </mat-form-field>
+  <div class="date-actions">
+    <button mat-flat-button type="submit" [disabled]="orders().loading">Aplicar período</button>
+    <button mat-button type="button" (click)="clearDates()">Limpiar período</button>
+  </div>
+  @if (dateError(); as message) {
+    <p class="date-error" role="alert">{{ message }}</p>
+  }
+</form>
+
+@let current = orders();
+  <section class="orders-section" aria-labelledby="orders-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="orders-heading">Órdenes por estado</h2>
+        <p>Seleccioná un estado para revisar sus órdenes.</p>
+      </div>
+    </div>
+    <app-view-state [loading]="current.loading" [error]="current.error" (retry)="reloadOrders()" />
+    @if (current.data; as statuses) {
+      @if (statuses.length) {
+        @if (!hasOrders()) {
+          <p class="empty-note" role="status">No hay órdenes para el período consultado.</p>
+        }
+        <div class="state-grid">
+        @for (status of statuses; track status.id) {
+          <a
+            class="state-count"
+            [class]="orderTone(status)"
+            [routerLink]="['/ordenes']"
+            [queryParams]="{
+              estadoOrdenId: status.id,
+              fechaInicio: current.range.fechaInicio || null,
+              fechaFin: current.range.fechaFin || null
+            }"
+          >
+            <span>{{ status.nombre }}</span>
+            <strong>{{ status.cantidad | number: '1.0-0' }}</strong>
+            @if (status.nombre === 'Completada') {
+              <span class="state-cost">Costo total {{ status.costoTotal | currency: 'CRC': 'symbol-narrow': '1.2-2' }}</span>
+            }
+            <span class="action-hint">Ver órdenes <mat-icon>arrow_forward</mat-icon></span>
+          </a>
+        }
+        </div>
+      } @else {
+        <p class="empty-note">No hay estados de orden configurados.</p>
+      }
+    }
+  </section>
+
+  <div class="alert-grid">
+    <section class="alert-section" aria-labelledby="preventive-heading">
+      @let preventiveState = preventive();
+      @let evaluation = preventiveState.data;
+      <div class="section-heading">
+        <div>
+          <h2 id="preventive-heading">Alertas preventivas</h2>
+          @if (evaluation) {
+            <p>Última evaluación: {{ evaluation.ejecutadaEn | date: 'dd/MM/yyyy, HH:mm' }}</p>
+          } @else {
+            <p>Se muestran resultados de la última evaluación manual.</p>
+          }
+        </div>
+        <a mat-button routerLink="/preventivo">Ver todas</a>
+      </div>
+      <app-view-state [loading]="preventiveState.loading" [error]="preventiveState.error" (retry)="reloadPreventive()" />
+      @if (evaluation && evaluation.alertas.length) {
+        <ul class="alert-list">
+          @for (alert of evaluation.alertas; track alert.activo.id) {
+            <li>
+              <div class="alert-main">
+                <a class="entity-link" [routerLink]="['/vehiculos', alert.activo.id]">
+                  <strong>{{ alert.activo.codigo }}</strong>
+                  <span>{{ alert.activo.nombre }}</span>
+                  <small>{{ alert.activo.categoria.nombre }}</small>
+                </a>
+                <span [class]="'status-pill ' + preventiveTone(alert.estado)">
+                  {{ preventiveStatus(alert.estado) }}
+                </span>
+              </div>
+              <div class="alert-progress">
+                <span>{{ alert.usoAcumuladoKm | number }} / {{ alert.umbralKm | number }} km</span>
+                <strong>{{ alert.porcentajeUso | number: '1.0-1' }}%</strong>
+                <progress
+                  max="100"
+                  [value]="alert.porcentajeUso ?? 0"
+                  [attr.aria-label]="'Uso del intervalo ' + (alert.porcentajeUso ?? 0) + '%'"
+                ></progress>
+              </div>
+              @if (alert.necesitaEvaluacion) {
+                <small class="stale-note">Hay una lectura más reciente; vuelva a evaluar.</small>
+              }
+              @if (alert.ordenPreventivaAbierta; as order) {
+                <a mat-button class="order-link" [routerLink]="['/ordenes', order.id]">
+                  Orden {{ order.codigo }} <mat-icon>arrow_forward</mat-icon>
+                </a>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!preventiveState.loading && !preventiveState.error) {
+        <div class="empty-note">
+          @if (evaluation) {
+            No hay alertas Próximo o Vencido en la última evaluación.
+          } @else {
+            Aún no se ha ejecutado una evaluación preventiva.
+          }
+        </div>
+      }
+    </section>
+
+    <section class="alert-section" aria-labelledby="stock-heading">
+      @let stockState = stock();
+      @let alerts = stockState.data;
+      <div class="section-heading">
+        <div>
+          <h2 id="stock-heading">Stock bajo</h2>
+          <p>Repuestos activos por debajo de su mínimo, ordenados por faltante.</p>
+        </div>
+      </div>
+      <app-view-state [loading]="stockState.loading" [error]="stockState.error" (retry)="reloadStock()" />
+      @if (alerts && alerts.length) {
+        <ul class="alert-list stock-list">
+          @for (item of alerts; track item.id) {
+            <li>
+              <div class="alert-main">
+                <a class="entity-link" [routerLink]="['/repuestos', item.id]">
+                  <strong>{{ item.codigo }}</strong>
+                  <span>{{ item.nombre }}</span>
+                </a>
+                <span class="shortage">
+                  Faltan {{ item.faltanteStock | number }} {{ item.unidadMedida.abreviatura }}
+                </span>
+              </div>
+              <p class="stock-level">
+                Existencia: {{ item.stockActual | number }} · Mínimo: {{ item.stockMinimo | number }}
+                {{ item.unidadMedida.abreviatura }}
+              </p>
+              @if (item.proveedorRecomendado; as supplier) {
+                <p class="supplier">
+                  Recomendado: <strong>{{ supplier.nombre }}</strong>
+                  · {{ supplier.precio | currency: 'CRC' : 'symbol' : '1.2-2' }}
+                  · {{ supplier.tiempoEntregaDias | number }} días
+                </p>
+              } @else {
+                <p class="supplier missing-supplier">Sin proveedor activo asociado.</p>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!stockState.loading && !stockState.error) {
+        <p class="empty-note">No hay repuestos activos por debajo del stock mínimo.</p>
+      }
+    </section>
+  </div>

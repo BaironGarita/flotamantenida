@@ -1,0 +1,91 @@
+<a mat-button routerLink="/usuarios"><span aria-hidden="true">←</span> Volver a usuarios</a>
+<app-page-intro
+  [title]="editing ? 'Editar usuario' : 'Registrar usuario'"
+  description="Administra los datos de acceso y el rol asignado."
+/>
+
+@if (loading()) {
+  <p role="status">Cargando usuario...</p>
+} @else if (loadError()) {
+  <div role="alert">
+    <p>{{ loadError() }}</p>
+    <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+  </div>
+} @else {
+  <form class="user-form" (submit)="save($event)" novalidate>
+    @if (formError()) {
+      <div class="form-error" role="alert">{{ formError() }}</div>
+    }
+    @if (fieldErrors()['correo']) {
+      <p class="form-error" role="alert">Correo: {{ fieldErrors()['correo'] }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre completo</mat-label>
+      <input matInput autocomplete="name" [formField]="userForm.nombreCompleto" />
+      @if (userForm.nombreCompleto().touched() && userForm.nombreCompleto().invalid()) {
+        <mat-error>{{ userForm.nombreCompleto().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Correo de acceso</mat-label>
+      @if (editing) {
+        <input matInput type="email" autocomplete="username" [value]="model().correo" readonly />
+      } @else {
+        <input matInput type="email" autocomplete="username" [formField]="userForm.correo" />
+      }
+      @if (userForm.correo().touched() && userForm.correo().invalid()) {
+        <mat-error>{{ userForm.correo().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Rol</mat-label>
+      <mat-select [formField]="userForm.rolId">
+        @for (role of roles(); track role.id) {
+          <mat-option [value]="role.id">{{ role.nombre }}</mat-option>
+        }
+      </mat-select>
+      @if (userForm.rolId().touched() && userForm.rolId().invalid()) {
+        <mat-error>{{ userForm.rolId().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ editing ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</mat-label>
+      <input
+        matInput
+        type="password"
+        autocomplete="new-password"
+        [formField]="userForm.contrasena"
+      />
+      @if (userForm.contrasena().touched() && userForm.contrasena().invalid()) {
+        <mat-error>{{ userForm.contrasena().errors()[0]?.message }}</mat-error>
+      }
+      @if (editing) {
+        <mat-hint>Déjela vacía para conservar la contraseña actual.</mat-hint>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Confirmar contraseña</mat-label>
+      <input
+        matInput
+        type="password"
+        autocomplete="new-password"
+        [formField]="userForm.confirmarContrasena"
+      />
+      @if (userForm.confirmarContrasena().touched() && userForm.confirmarContrasena().invalid()) {
+        <mat-error>{{ userForm.confirmarContrasena().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="form-actions">
+      <a mat-button routerLink="/usuarios">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving() || userForm().invalid()">
+        {{ saving() ? 'Guardando...' : editing ? 'Guardar cambios' : 'Crear usuario' }}
+      </button>
+    </div>
+  </form>
+}

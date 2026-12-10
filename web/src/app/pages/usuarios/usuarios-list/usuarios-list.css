@@ -1,0 +1,16 @@
+.user-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.user-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 1rem;
+}
+
+.user-filters mat-form-field {
+  width: 100%;
+}

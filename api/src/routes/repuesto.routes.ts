@@ -10,6 +10,7 @@ export class RepuestoRoutes {
     const controller = new RepuestoController();
     router.get("/stock-bajo", asyncHandler(controller.listarStockBajo));
     router.get("/", asyncHandler(controller.listar));
+    router.get("/:id/proveedores", asyncHandler(controller.listarProveedores));
     router.get("/:id", asyncHandler(controller.obtenerPorId));
     router.post("/", validateRequest(createRepuestoSchema), asyncHandler(controller.crear));
     router.put("/:id", validateRequest(updateRepuestoSchema), asyncHandler(controller.actualizar));

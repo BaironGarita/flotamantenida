@@ -65,11 +65,12 @@ export class AppError extends Error {
         });
     }
 
-    static conflict(message = "Conflicto con el estado actual del recurso") {
+    static conflict(message = "Conflicto con el estado actual del recurso", validationErrors?: ValidationErrorDetail[]) {
         return new AppError({
             name: "ConflictError",
             message,
             statusCode: StatusCodes.CONFLICT,
+            validationErrors,
         });
     }
 

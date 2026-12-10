@@ -1,0 +1,118 @@
+<h2 mat-dialog-title>{{ title }} · {{ data.order.codigo }}</h2>
+<form novalidate (submit)="save($event)">
+  <mat-dialog-content>
+    <app-view-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
+    @if (!loading() && !loadError()) {
+      <div class="execution-fields">
+        @switch (task.kind) {
+          @case ('technician') {
+            <p>Especialidad requerida: <strong>{{ data.order.tipoMantenimiento.especialidad.nombre }}</strong>.</p>
+            @if (technicians().length) {
+              <mat-form-field appearance="outline">
+                <mat-label>Técnico</mat-label>
+                <mat-select [formField]="fields.tecnicoId">
+                  @for (technician of technicians(); track technician.id) {
+                    <mat-option [value]="technician.id">{{ technician.nombreCompleto }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>{{ fields.tecnicoId().errors()[0]?.message }}</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Fecha de asignación</mat-label>
+                <input matInput type="date" [formField]="fields.fechaAsignacion" />
+                <mat-error>{{ fields.fechaAsignacion().errors()[0]?.message }}</mat-error>
+              </mat-form-field>
+            } @else {
+              <p>No hay técnicos disponibles con esta especialidad que todavía se puedan asignar a la orden.</p>
+            }
+          }
+          @case ('hours') {
+            <p>Las horas se sumarán a las ya registradas por <strong>{{ task.technician.nombreCompleto }}</strong>.</p>
+            <mat-form-field appearance="outline">
+              <mat-label>Horas trabajadas</mat-label>
+              <input matInput type="number" inputmode="decimal" step="0.01" [formField]="fields.horasTrabajadas" />
+              <mat-error>{{ fields.horasTrabajadas().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+          }
+          @case ('part') {
+            @if (parts().length) {
+              <mat-form-field appearance="outline">
+                <mat-label>Repuesto</mat-label>
+                <mat-select [formField]="fields.repuestoId" (selectionChange)="selectPart($event.value)">
+                  @for (part of parts(); track part.id) {
+                    <mat-option [value]="part.id">{{ part.codigo }} · {{ part.nombre }} · Stock {{ part.stockActual }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>{{ fields.repuestoId().errors()[0]?.message }}</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Cantidad</mat-label>
+                <input matInput type="number" inputmode="numeric" step="1" [formField]="fields.cantidad" />
+                <mat-error>{{ fields.cantidad().errors()[0]?.message }}</mat-error>
+              </mat-form-field>
+              @if (willWait()) {
+                <p class="execution-option stock-warning" role="status">El stock actual es insuficiente. La orden pasará a En Espera de Repuesto.</p>
+              }
+              @if (suppliersLoading()) {
+                <p role="status">Cargando proveedores…</p>
+              } @else if (supplierError()) {
+                <p class="execution-error" role="alert">{{ supplierError() }}</p>
+                <button mat-stroked-button type="button" (click)="selectPart(model().repuestoId)">Reintentar</button>
+              } @else if (suppliers().length) {
+                <mat-form-field appearance="outline">
+                  <mat-label>Proveedor</mat-label>
+                  <mat-select [formField]="fields.proveedorId">
+                    @for (supplier of suppliers(); track supplier.proveedorId) {
+                      <mat-option [value]="supplier.proveedorId">
+                        {{ supplier.proveedor.nombre }} · {{ supplier.precio | currency:'CRC':'₡' }}
+                        · {{ supplier.tiempoEntregaDias }} días{{ supplier.recomendado ? ' · Recomendado' : '' }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                  <mat-error>{{ fields.proveedorId().errors()[0]?.message }}</mat-error>
+                </mat-form-field>
+              } @else if (selectedPart()) {
+                <p>Este repuesto no tiene proveedores activos disponibles.</p>
+              }
+            } @else {
+              <p>No hay repuestos activos disponibles para registrar.</p>
+            }
+          }
+          @case ('resume') {
+            <p>Al confirmar, se descontará el stock necesario y la orden volverá a En Ejecución.</p>
+            @if (pending().length) {
+              <ul class="stock-check">
+                @for (row of pending(); track row.repuesto.id) {
+                  <li>
+                    <strong>{{ row.repuesto.codigo }} · {{ row.repuesto.nombre }}</strong><br />
+                    Necesario {{ row.cantidad | number }} · En stock {{ row.repuesto.stockActual | number }}
+                    @if (!row.disponible) { · <strong>Sin stock disponible suficiente</strong> }
+                  </li>
+                }
+              </ul>
+            }
+            @if (optionsUnavailable()) {
+              <p class="execution-option stock-warning">Reponé los repuestos pendientes antes de reanudar.</p>
+              <button mat-stroked-button type="button" (click)="load()">Actualizar stock</button>
+            }
+            <mat-form-field appearance="outline">
+              <mat-label>Observación (opcional)</mat-label>
+              <textarea matInput rows="2" [formField]="fields.observacion"></textarea>
+              <mat-error>{{ fields.observacion().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+          }
+        }
+      </div>
+    }
+    @if (error()) {
+      <p class="execution-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" [disabled]="saving()">Cancelar</button>
+    <button mat-flat-button type="submit"
+      [disabled]="saving() || loading() || !!loadError() || optionsUnavailable()">
+      {{ saving() ? 'Guardando…' : title }}
+    </button>
+  </mat-dialog-actions>
+</form>

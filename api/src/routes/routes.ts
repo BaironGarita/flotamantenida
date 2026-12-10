@@ -23,15 +23,20 @@ import { HistorialEstadoActivoRoutes } from "./historial-estado-activo.routes";
 import { HistorialEstadoOrdenRoutes } from "./historial-estado-orden.routes";
 
 import { ImageRoutes } from "./image.routes";
+import { ReporteRoutes } from "./reporte.routes";
+import { PreventivoRoutes } from "./preventivo.routes";
+import { authorizeCatalog, authorizeRoles } from "../middlewares/auth.middleware";
 
 export class AppRoutes {
   static get routes(): Router {
     const router = Router();
-    router.use("/activo", ActivoRoutes.routes);
+    const catalogo = authorizeCatalog();
+    const activos = authorizeCatalog(true);
+    router.use("/activo", activos, ActivoRoutes.routes);
     router.use("/rol", RolRoutes.routes);
     router.use("/estadoActivo", EstadoActivoRoutes.routes);
     router.use("/estadoOrden", EstadoOrdenRoutes.routes);
-    router.use("/categoriaActivo", CategoriaActivoRoutes.routes);
+    router.use("/categoriaActivo", catalogo, CategoriaActivoRoutes.routes);
     router.use("/claseMantenimiento", ClaseMantenimientoRoutes.routes);
     router.use("/prioridad", PrioridadRoutes.routes);
     router.use("/nivelCriticidad", NivelCriticidadRoutes.routes);
@@ -40,16 +45,18 @@ export class AppRoutes {
     router.use("/nivelCertificacion", NivelCertificacionRoutes.routes);
     router.use("/marca", MarcaRoutes.routes);
     router.use("/modelo", ModeloRoutes.routes);
-    router.use("/especialidad", EspecialidadRoutes.routes);
+    router.use("/especialidad", catalogo, EspecialidadRoutes.routes);
     router.use("/tipoMantenimiento", TipoMantenimientoRoutes.routes);
-    router.use("/tecnico", TecnicoRoutes.routes);
-    router.use("/repuesto", RepuestoRoutes.routes);
-    router.use("/proveedor", ProveedorRoutes.routes);
-    router.use("/usuario", UsuarioRoutes.routes);
+    router.use("/tecnico", catalogo, TecnicoRoutes.routes);
+    router.use("/repuesto", catalogo, RepuestoRoutes.routes);
+    router.use("/proveedor", catalogo, ProveedorRoutes.routes);
+    router.use("/usuario", authorizeRoles("Administrador"), UsuarioRoutes.routes);
     router.use("/orden", OrdenRoutes.routes);
     router.use("/historialEstadoActivo", HistorialEstadoActivoRoutes.routes);
     router.use("/historialEstadoOrden", HistorialEstadoOrdenRoutes.routes);
-    router.use("/images", ImageRoutes.routes);
+    router.use("/images", activos, ImageRoutes.routes);
+    router.use("/reportes", ReporteRoutes.routes);
+    router.use("/preventivo", authorizeRoles("Administrador", "Coordinador/Técnico"), PreventivoRoutes.routes);
     return router;
   }
 }

@@ -1,0 +1,137 @@
+<a mat-button routerLink="/ordenes"><mat-icon>arrow_back</mat-icon> Volver a órdenes</a>
+<app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+@if (!loading() && !error() && report(); as result) {
+  <header class="report-heading">
+    <div>
+      <h1>Costos de orden {{ result.orden.codigo }}</h1>
+      <p>{{ result.orden.activo.codigo }} · {{ result.orden.activo.nombre }}</p>
+    </div>
+    <span class="order-state">{{ result.orden.estadoOrden.nombre }}</span>
+  </header>
+
+  <section class="order-context" aria-label="Datos de la orden">
+    <div><span>Tipo</span><strong>{{ result.orden.tipoMantenimiento.nombre }}</strong></div>
+    <div><span>Prioridad</span><strong>{{ result.orden.prioridad?.nombre || 'Sin definir' }}</strong></div>
+    <div><span>Solicitud</span><strong>{{ result.orden.fechaSolicitud | date: 'dd/MM/yyyy' }}</strong></div>
+    <div><span>Cierre</span><strong>{{ result.orden.fechaCierre ? (result.orden.fechaCierre | date: 'dd/MM/yyyy') : 'Abierta' }}</strong></div>
+  </section>
+
+  <section class="cost-summary" aria-labelledby="cost-summary-heading">
+    <div>
+      <h2 id="cost-summary-heading">Resumen económico</h2>
+      <dl class="cost-lines">
+        <div><dt>Repuestos utilizados</dt><dd>{{ result.resumen.costoRepuestosUtilizados | currency: 'CRC' : 'symbol' : '1.2-2' }}</dd></div>
+        <div><dt>Mano de obra</dt><dd>{{ result.resumen.costoManoObra | currency: 'CRC' : 'symbol' : '1.2-2' }}</dd></div>
+        <div class="total-line"><dt>Costo actual</dt><dd>{{ result.resumen.costoActual | currency: 'CRC' : 'symbol' : '1.2-2' }}</dd></div>
+        <div><dt>Pendientes estimados</dt><dd>{{ result.resumen.costoRepuestosPendientes | currency: 'CRC' : 'symbol' : '1.2-2' }}</dd></div>
+        <div class="projected-line"><dt>Total proyectado</dt><dd>{{ result.resumen.costoProyectado | currency: 'CRC' : 'symbol' : '1.2-2' }}</dd></div>
+      </dl>
+    </div>
+    <div class="proportions">
+      <h3>Proporción del costo actual</h3>
+      <div class="proportion-row">
+        <span>Repuestos</span><strong>{{ result.resumen.proporciones.repuestos | number: '1.0-2' }}%</strong>
+        <progress max="100" [value]="result.resumen.proporciones.repuestos" aria-label="Proporción del costo correspondiente a repuestos"></progress>
+      </div>
+      <div class="proportion-row">
+        <span>Mano de obra</span><strong>{{ result.resumen.proporciones.manoObra | number: '1.0-2' }}%</strong>
+        <progress max="100" [value]="result.resumen.proporciones.manoObra" aria-label="Proporción del costo correspondiente a mano de obra"></progress>
+      </div>
+      <p>El costo pendiente es una estimación; se excluye del costo actual hasta que el repuesto se aplique.</p>
+    </div>
+  </section>
+
+  <section class="comparison" aria-labelledby="comparison-heading">
+    <div>
+      <h2 id="comparison-heading">Comparación con órdenes similares</h2>
+      <p>Promedio de órdenes completadas del mismo tipo y prioridad, excluyendo esta orden. Tolerancia: ±{{ result.comparacion.toleranciaPorcentaje }}%.</p>
+    </div>
+    @if (result.comparacion.cantidadOrdenes && result.comparacion.costoPromedio !== null) {
+      <div class="comparison-result">
+        <div><span>Órdenes comparables</span><strong>{{ result.comparacion.cantidadOrdenes | number }}</strong></div>
+        <div><span>Promedio</span><strong>{{ result.comparacion.costoPromedio | currency: 'CRC' : 'symbol' : '1.2-2' }}</strong></div>
+        <div>
+          <span>Diferencia</span>
+          @if (result.comparacion.diferenciaPorcentual !== null) {
+            <strong>{{ result.comparacion.diferenciaPorcentual > 0 ? '+' : '' }}{{ result.comparacion.diferenciaPorcentual | number: '1.0-2' }}%</strong>
+          } @else {
+            <strong>No disponible</strong>
+          }
+        </div>
+        <span [class]="'comparison-badge ' + comparisonTone(result.comparacion.dentroTolerancia)">
+          {{ comparisonLabel(result.comparacion.dentroTolerancia) }}
+        </span>
+      </div>
+    } @else {
+      <p class="empty-note">No hay órdenes completadas comparables con prioridad y tipo equivalentes.</p>
+    }
+  </section>
+
+  <section class="detail-section" aria-labelledby="parts-used-heading">
+    <h2 id="parts-used-heading">Repuestos utilizados</h2>
+    <div class="table-container">
+      <table>
+        <caption class="sr-only">Repuestos utilizados en la orden</caption>
+        <thead><tr><th>Repuesto</th><th>Proveedor</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th></tr></thead>
+        <tbody>
+          @for (line of result.repuestosUtilizados; track line.id) {
+            <tr>
+              <td><strong>{{ line.repuesto.codigo }}</strong><small>{{ line.repuesto.nombre }}</small></td>
+              <td>{{ line.proveedor.nombre }}</td>
+              <td>{{ line.cantidad | number }} {{ line.repuesto.unidadMedida?.abreviatura }}</td>
+              <td>{{ line.costoUnitario | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ line.subtotal | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty-row">La orden no tiene repuestos aplicados.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="detail-section" aria-labelledby="parts-pending-heading">
+    <h2 id="parts-pending-heading">Repuestos pendientes</h2>
+    <div class="table-container">
+      <table>
+        <caption class="sr-only">Repuestos pendientes de stock o aplicación</caption>
+        <thead><tr><th>Repuesto</th><th>Proveedor</th><th>Cantidad</th><th>Costo unitario</th><th>Estimado</th></tr></thead>
+        <tbody>
+          @for (line of result.repuestosPendientes; track line.id) {
+            <tr>
+              <td><strong>{{ line.repuesto.codigo }}</strong><small>{{ line.repuesto.nombre }}</small></td>
+              <td>{{ line.proveedor.nombre }}</td>
+              <td>{{ line.cantidad | number }} {{ line.repuesto.unidadMedida?.abreviatura }}</td>
+              <td>{{ line.costoUnitario | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ line.subtotal | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty-row">No hay repuestos pendientes.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="detail-section" aria-labelledby="labor-heading">
+    <h2 id="labor-heading">Mano de obra</h2>
+    <div class="table-container">
+      <table>
+        <caption class="sr-only">Horas y costos de mano de obra por técnico</caption>
+        <thead><tr><th>Técnico</th><th>Horas registradas</th><th>Tarifa aplicada</th><th>Costo</th></tr></thead>
+        <tbody>
+          @for (item of result.manoObra; track item.tecnico.id) {
+            <tr>
+              <td>{{ item.tecnico.nombreCompleto }}</td>
+              <td>{{ item.horasTrabajadas | number: '1.0-2' }}</td>
+              <td>{{ item.tarifaHoraAplicada | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ item.costo | currency: 'CRC' : 'symbol' : '1.2-2' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty-row">No se ha registrado mano de obra.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

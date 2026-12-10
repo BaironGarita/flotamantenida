@@ -1,0 +1,108 @@
+<app-page-intro
+  title="Costos por categoría"
+  description="Exportá a Excel los costos de mantenimiento de las órdenes completadas en el período seleccionado."
+/>
+<section class="report-card">
+  <h2>Exportar reporte</h2>
+  <p>
+    El rango incluye ambos días y se aplica a la fecha de cierre registrada en UTC. El archivo
+    contiene «Resumen por categoría» y «Detalle de órdenes», con costos de repuestos aplicados y
+    mano de obra.
+  </p>
+  <form (submit)="download($event)" novalidate>
+    <fieldset [disabled]="downloading()">
+      <legend>Período del reporte</legend>
+      <div class="report-dates">
+        <mat-form-field appearance="outline" cdkOverlayOrigin #startOrigin="cdkOverlayOrigin">
+          <mat-label>Fecha de inicio</mat-label>
+          <input matInput type="date" [formField]="reportForm.fechaInicio" />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Abrir calendario de inicio"
+            [attr.aria-expanded]="activeCalendar() === 'fechaInicio'"
+            [disabled]="downloading()"
+            (click)="openCalendar('fechaInicio')"
+          >
+            <mat-icon>calendar_month</mat-icon>
+          </button>
+          @if (reportForm.fechaInicio().touched() && reportForm.fechaInicio().invalid()) {
+            <mat-error>{{ reportForm.fechaInicio().errors()[0]?.message }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" cdkOverlayOrigin #endOrigin="cdkOverlayOrigin">
+          <mat-label>Fecha de fin</mat-label>
+          <input matInput type="date" [formField]="reportForm.fechaFin" />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Abrir calendario de fin"
+            [attr.aria-expanded]="activeCalendar() === 'fechaFin'"
+            [disabled]="downloading()"
+            (click)="openCalendar('fechaFin')"
+          >
+            <mat-icon>calendar_month</mat-icon>
+          </button>
+          @if (reportForm.fechaFin().touched() && reportForm.fechaFin().invalid()) {
+            <mat-error>{{ reportForm.fechaFin().errors()[0]?.message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fieldset>
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="activeCalendar() === 'fechaInicio' ? startOrigin : endOrigin"
+      [cdkConnectedOverlayOpen]="activeCalendar() !== null"
+      [cdkConnectedOverlayPositions]="calendarPositions"
+      [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayViewportMargin]="8"
+      [cdkConnectedOverlayHasBackdrop]="true"
+      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+      (backdropClick)="activeCalendar.set(null)"
+      (overlayKeydown)="calendarKeydown($event)"
+      (detach)="activeCalendar.set(null)"
+    >
+      <section
+        class="calendar-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Selector de fecha"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+      >
+        <h3>Seleccionar fecha de {{ activeCalendar() === 'fechaInicio' ? 'inicio' : 'fin' }}</h3>
+        <mat-calendar
+          [selected]="calendarDate()"
+          [startAt]="calendarDate()"
+          (selectedChange)="selectDate($event)"
+        />
+        <button mat-button type="button" (click)="activeCalendar.set(null)">
+          Cerrar calendario
+        </button>
+      </section>
+    </ng-template>
+    @if (pendingFields().length) {
+      <div class="form-warning" role="status">
+        <strong>Para descargar, revisá:</strong>
+        <ul>
+          @for (field of pendingFields(); track field.label) {
+            <li>{{ field.label }}: {{ field.message }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p role="status">{{ success() }}</p>
+    }
+    <div class="report-actions" [attr.aria-busy]="downloading()">
+      <button mat-flat-button type="submit" [disabled]="downloading() || reportForm().invalid()">
+        {{ downloading() ? 'Generando Excel...' : 'Descargar Excel' }}
+      </button>
+    </div>
+  </form>
+</section>

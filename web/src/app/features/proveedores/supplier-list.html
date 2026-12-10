@@ -1,0 +1,58 @@
+<app-page-intro
+  title="Proveedores"
+  description="Proveedores y condiciones de suministro de repuestos."
+/>
+<div class="list-actions">
+  <span>{{ suppliers().length }} proveedores registrados</span>@if (canEdit()) {
+    <a mat-flat-button routerLink="/proveedores/nuevo"><mat-icon>add</mat-icon>Nuevo proveedor</a>
+  }
+</div>
+<app-view-state
+  [loading]="loading()"
+  [error]="error()"
+  [empty]="empty()"
+  emptyMessage="No hay proveedores registrados."
+  (retry)="load()"
+/>
+@if (!loading() && !error() && !empty()) {
+  <div class="table-container">
+    <table mat-table [dataSource]="suppliers()" aria-label="Listado de proveedores">
+      <ng-container matColumnDef="nombre"
+        ><th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let item">{{ item.nombre }}</td></ng-container
+      >
+      <ng-container matColumnDef="cedula"
+        ><th mat-header-cell *matHeaderCellDef>Cédula</th>
+        <td mat-cell *matCellDef="let item">{{ item.cedulaJuridica }}</td></ng-container
+      >
+      <ng-container matColumnDef="contacto"
+        ><th mat-header-cell *matHeaderCellDef>Contacto</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.contacto }} · {{ item.telefono }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="correo"
+        ><th mat-header-cell *matHeaderCellDef>Correo</th>
+        <td mat-cell *matCellDef="let item">{{ item.correo }}</td></ng-container
+      >
+      <ng-container matColumnDef="direccion"
+        ><th mat-header-cell *matHeaderCellDef>Dirección</th>
+        <td mat-cell *matCellDef="let item">{{ item.direccion }}</td></ng-container
+      >
+      <ng-container matColumnDef="condiciones">
+        <th mat-header-cell *matHeaderCellDef>Condiciones generales</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.condicionesGenerales || 'Sin condiciones generales' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="acciones"
+        ><th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let item">
+          <a mat-button [routerLink]="['/proveedores', item.id]">Ver detalle</a>
+        </td></ng-container
+      >
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+}

@@ -1,0 +1,127 @@
+.detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 20px;
+}
+.identity,
+.details-grid,
+.category-panel {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.identity {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 18px;
+}
+.image-panel {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  gap: 22px;
+  padding: 18px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.image-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--lavender);
+}
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-panel p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.image-panel label {
+  cursor: pointer;
+}
+.form-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.identity div,
+.details-grid div {
+  display: grid;
+  gap: 8px;
+}
+.identity span,
+.label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.details-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.category-panel {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin: 18px 0 34px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.category-panel div {
+  display: grid;
+  gap: 8px;
+}
+.category-panel a {
+  color: var(--primary);
+  font-weight: 700;
+}
+.state-panel {
+  display: grid;
+  grid-template-columns: 1fr 220px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 34px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.state-panel p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.asset-history {
+  min-inline-size: 0;
+  margin-block: 24px;
+}
+.asset-history table { min-inline-size: 720px; }
+h2 {
+  font-size: 21px;
+  margin: 0 0 16px;
+}
+@media (max-width: 700px) {
+  .image-panel {
+    grid-template-columns: 1fr;
+  }
+  .identity,
+  .details-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .category-panel {
+    grid-template-columns: 1fr;
+  }
+  .state-panel {
+    grid-template-columns: 1fr;
+  }
+}

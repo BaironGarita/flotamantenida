@@ -28,6 +28,10 @@ const fecha = (s: string) => new Date(s);
 
 async function limpiar() {
   // Orden inverso a las dependencias (solo para poder re-ejecutar el seeder)
+  await prisma.resultadoEvaluacionPreventiva.deleteMany();
+  await prisma.ejecucionEvaluacionPreventiva.deleteMany();
+  await prisma.ordenPreventivaAbierta.deleteMany();
+  await prisma.lecturaPreventiva.deleteMany();
   await prisma.historialEstadoOrden.deleteMany();
   await prisma.historialEstadoActivo.deleteMany();
   await prisma.ordenRepuesto.deleteMany();
@@ -190,32 +194,46 @@ async function main() {
   // ------------------------------------------------------------------
   await prisma.categoriaActivo.createMany({
     data: [
-      { id: 1, nombre: "Camión pesado", descripcion: "Carga mayor a 8 toneladas (prefijo CPE)", intervaloKm: 15000, margenAlertaKm: 1500 },
-      { id: 2, nombre: "Camión liviano", descripcion: "Reparto urbano hasta 8 toneladas (prefijo CLV)", intervaloKm: 10000, margenAlertaKm: 1000 },
-      { id: 3, nombre: "Autobús", descripcion: "Transporte de personal, más de 30 pasajeros (prefijo BUS)", intervaloKm: 12000, margenAlertaKm: 1200 },
-      { id: 4, nombre: "Microbús", descripcion: "Transporte de personal hasta 30 pasajeros (prefijo MBS)", intervaloKm: 10000, margenAlertaKm: 1000 },
-      { id: 5, nombre: "Pickup", descripcion: "Apoyo y supervisión de campo (prefijo PCK)", intervaloKm: 8000, margenAlertaKm: 800 },
-      { id: 6, nombre: "Vehículo administrativo", descripcion: "Sedanes y SUV de uso administrativo (prefijo VAD)", intervaloKm: 7000, margenAlertaKm: 700 },
-      { id: 8, nombre: "Vehículo de inspección", descripcion: "Unidades para inspección de rutas (prefijo VIN)", intervaloKm: 8000, margenAlertaKm: 800 },
-      { id: 7, nombre: "Motocicleta de mensajería", descripcion: "Categoría descontinuada (prefijo MOT)", intervaloKm: 4000, margenAlertaKm: 400, activo: false },
+      { id: 1, nombre: "Camión pesado", descripcion: "Carga mayor a 8 toneladas (prefijo CPE)", intervaloKm: 15000, margenAlertaKm: 3000, porcentajeAviso: 80 },
+      { id: 2, nombre: "Camión liviano", descripcion: "Reparto urbano hasta 8 toneladas (prefijo CLV)", intervaloKm: 10000, margenAlertaKm: 2000, porcentajeAviso: 80 },
+      { id: 3, nombre: "Autobús", descripcion: "Transporte de personal, más de 30 pasajeros (prefijo BUS)", intervaloKm: 12000, margenAlertaKm: 2400, porcentajeAviso: 80 },
+      { id: 4, nombre: "Microbús", descripcion: "Transporte de personal hasta 30 pasajeros (prefijo MBS)", intervaloKm: 10000, margenAlertaKm: 2000, porcentajeAviso: 80 },
+      { id: 5, nombre: "Pickup", descripcion: "Apoyo y supervisión de campo (prefijo PCK)", intervaloKm: 8000, margenAlertaKm: 1600, porcentajeAviso: 80 },
+      { id: 6, nombre: "Vehículo administrativo", descripcion: "Sedanes y SUV de uso administrativo (prefijo VAD)", intervaloKm: 7000, margenAlertaKm: 1400, porcentajeAviso: 80 },
+      { id: 8, nombre: "Vehículo de inspección", descripcion: "Unidades para inspección de rutas (prefijo VIN)", intervaloKm: 8000, margenAlertaKm: 1600, porcentajeAviso: 80 },
+      { id: 7, nombre: "Motocicleta de mensajería", descripcion: "Categoría descontinuada (prefijo MOT)", intervaloKm: 4000, margenAlertaKm: 800, porcentajeAviso: 80, activo: false },
     ],
   });
 
   const registro = fecha("2026-01-15T09:00:00");
   await prisma.activo.createMany({
     data: [
-      { id: 1, codigo: "CPE-0001", nombre: "Cabezal Volvo FH16 #1", descripcion: "Ruta de carga Limón - San José", placa: "C-165432", modeloId: 1, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-03-15"), valorReferencia: 78500000, kilometrajeRegistro: 140000, kilometrajeActual: 158200, imagenUrl: "cpe-0001.jpg", fechaCreacion: registro },
-      { id: 2, codigo: "CPE-0002", nombre: "Cabezal Freightliner Cascadia", descripcion: "Ruta de carga Caldera - Cartago", placa: "C-178901", modeloId: 2, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-08-02"), valorReferencia: 72000000, kilometrajeRegistro: 90000, kilometrajeActual: 103900, imagenUrl: "cpe-0002.jpg", fechaCreacion: registro },
-      { id: 3, codigo: "CLV-0001", nombre: "Camión Isuzu NPR reparto", descripcion: "Reparto urbano Gran Área Metropolitana", placa: "C-150233", modeloId: 3, anio: 2022, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 2, fechaAdquisicion: fecha("2022-02-10"), valorReferencia: 32000000, kilometrajeRegistro: 60000, kilometrajeActual: 64500, imagenUrl: "clv-0001.jpg", fechaCreacion: registro },
-      { id: 4, codigo: "CLV-0002", nombre: "Camión Hino 300 reparto", descripcion: "Reparto zona norte", placa: "C-149870", modeloId: 4, anio: 2023, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-01-20"), valorReferencia: 35500000, kilometrajeRegistro: 45000, kilometrajeActual: 51200, imagenUrl: "clv-0002.jpg", fechaCreacion: registro },
-      { id: 5, codigo: "BUS-0001", nombre: "Autobús Mercedes-Benz OF-1721", descripcion: "Transporte de personal turno nocturno", placa: "AB-6012", modeloId: 5, anio: 2019, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2019-06-05"), valorReferencia: 58000000, kilometrajeRegistro: 200000, kilometrajeActual: 213500, imagenUrl: "bus-0001.jpg", fechaCreacion: registro },
-      { id: 6, codigo: "BUS-0002", nombre: "Autobús Volvo 9700", descripcion: "Ruta de personal Heredia - Alajuela", placa: "AB-6245", modeloId: 12, anio: 2022, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2022-04-18"), valorReferencia: 95000000, kilometrajeRegistro: 80000, kilometrajeActual: 91300, imagenUrl: "bus-0002.jpg", fechaCreacion: registro },
-      { id: 7, codigo: "MBS-0001", nombre: "Microbús Hyundai County", descripcion: "Transporte de técnicos de campo", placa: "AB-5890", modeloId: 6, anio: 2021, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2021-11-11"), valorReferencia: 41000000, kilometrajeRegistro: 30000, kilometrajeActual: 36100, imagenUrl: "mbs-0001.jpg", fechaCreacion: registro },
-      { id: 8, codigo: "PCK-0001", nombre: "Pickup Toyota Hilux 4x4", descripcion: "Supervisión de rutas", placa: "BRT-452", modeloId: 8, anio: 2023, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-03-01"), valorReferencia: 27500000, kilometrajeRegistro: 50000, kilometrajeActual: 58900, imagenUrl: "pck-0001.jpg", fechaCreacion: registro },
-      { id: 9, codigo: "PCK-0002", nombre: "Pickup Nissan Frontier", descripcion: "Apoyo de mantenimiento en carretera", placa: "CLM-783", modeloId: 9, anio: 2022, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 3, fechaAdquisicion: fecha("2022-05-25"), valorReferencia: 24000000, kilometrajeRegistro: 70000, kilometrajeActual: 74000, imagenUrl: "pck-0002.jpg", fechaCreacion: registro },
-      { id: 10, codigo: "VAD-0001", nombre: "Toyota Corolla administrativo", descripcion: "Uso de gerencia", placa: "BGS-310", modeloId: 10, anio: 2023, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 1, fechaAdquisicion: fecha("2023-07-14"), valorReferencia: 16500000, kilometrajeRegistro: 20000, kilometrajeActual: 25400, imagenUrl: "vad-0001.jpg", fechaCreacion: registro },
-      { id: 11, codigo: "VAD-0002", nombre: "Hyundai Tucson administrativo", descripcion: "Uso de jefaturas", placa: "BHK-921", modeloId: 11, anio: 2020, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 4, fechaAdquisicion: fecha("2020-09-09"), valorReferencia: 18000000, kilometrajeRegistro: 110000, kilometrajeActual: 118000, imagenUrl: "vad-0002.jpg", fechaCreacion: registro },
-      { id: 12, codigo: "MBS-0002", nombre: "Microbús Toyota Coaster", descripcion: "Transporte de personal administrativo", placa: "AB-6310", modeloId: 7, anio: 2024, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2024-02-02"), valorReferencia: 52000000, kilometrajeRegistro: 15000, kilometrajeActual: 27200, imagenUrl: "mbs-0002.jpg", fechaCreacion: registro },
+      { id: 1, codigo: "CPE-0001", nombre: "Cabezal Volvo FH16 #1", descripcion: "Ruta de carga Limón - San José", placa: "C-165432", modeloId: 1, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-03-15"), valorReferencia: 78500000, kilometrajeRegistro: 140000, kilometrajeActual: 158200, kilometrajeBasePreventivo: 148500, imagenUrl: "cpe-0001.jpg", fechaCreacion: registro },
+      { id: 2, codigo: "CPE-0002", nombre: "Cabezal Freightliner Cascadia", descripcion: "Ruta de carga Caldera - Cartago", placa: "C-178901", modeloId: 2, anio: 2021, tipoCombustibleId: 1, categoriaId: 1, nivelCriticidadId: 3, estadoActivoId: 1, fechaAdquisicion: fecha("2021-08-02"), valorReferencia: 72000000, kilometrajeRegistro: 90000, kilometrajeActual: 103900, kilometrajeBasePreventivo: 90000, imagenUrl: "cpe-0002.jpg", fechaCreacion: registro },
+      { id: 3, codigo: "CLV-0001", nombre: "Camión Isuzu NPR reparto", descripcion: "Reparto urbano Gran Área Metropolitana", placa: "C-150233", modeloId: 3, anio: 2022, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 2, fechaAdquisicion: fecha("2022-02-10"), valorReferencia: 32000000, kilometrajeRegistro: 60000, kilometrajeActual: 64500, kilometrajeBasePreventivo: 60000, imagenUrl: "clv-0001.jpg", fechaCreacion: registro },
+      { id: 4, codigo: "CLV-0002", nombre: "Camión Hino 300 reparto", descripcion: "Reparto zona norte", placa: "C-149870", modeloId: 4, anio: 2023, tipoCombustibleId: 1, categoriaId: 2, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-01-20"), valorReferencia: 35500000, kilometrajeRegistro: 45000, kilometrajeActual: 51200, kilometrajeBasePreventivo: 45000, imagenUrl: "clv-0002.jpg", fechaCreacion: registro },
+      { id: 5, codigo: "BUS-0001", nombre: "Autobús Mercedes-Benz OF-1721", descripcion: "Transporte de personal turno nocturno", placa: "AB-6012", modeloId: 5, anio: 2019, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2019-06-05"), valorReferencia: 58000000, kilometrajeRegistro: 200000, kilometrajeActual: 213500, kilometrajeBasePreventivo: 200000, imagenUrl: "bus-0001.jpg", fechaCreacion: registro },
+      { id: 6, codigo: "BUS-0002", nombre: "Autobús Volvo 9700", descripcion: "Ruta de personal Heredia - Alajuela", placa: "AB-6245", modeloId: 12, anio: 2022, tipoCombustibleId: 1, categoriaId: 3, nivelCriticidadId: 3, estadoActivoId: 2, fechaAdquisicion: fecha("2022-04-18"), valorReferencia: 95000000, kilometrajeRegistro: 80000, kilometrajeActual: 91300, kilometrajeBasePreventivo: 80000, imagenUrl: "bus-0002.jpg", fechaCreacion: registro },
+      { id: 7, codigo: "MBS-0001", nombre: "Microbús Hyundai County", descripcion: "Transporte de técnicos de campo", placa: "AB-5890", modeloId: 6, anio: 2021, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2021-11-11"), valorReferencia: 41000000, kilometrajeRegistro: 30000, kilometrajeActual: 36100, kilometrajeBasePreventivo: 30000, imagenUrl: "mbs-0001.jpg", fechaCreacion: registro },
+      { id: 8, codigo: "PCK-0001", nombre: "Pickup Toyota Hilux 4x4", descripcion: "Supervisión de rutas", placa: "BRT-452", modeloId: 8, anio: 2023, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2023-03-01"), valorReferencia: 27500000, kilometrajeRegistro: 50000, kilometrajeActual: 58900, kilometrajeBasePreventivo: 50000, imagenUrl: "pck-0001.jpg", fechaCreacion: registro },
+      { id: 9, codigo: "PCK-0002", nombre: "Pickup Nissan Frontier", descripcion: "Apoyo de mantenimiento en carretera", placa: "CLM-783", modeloId: 9, anio: 2022, tipoCombustibleId: 1, categoriaId: 5, nivelCriticidadId: 2, estadoActivoId: 3, fechaAdquisicion: fecha("2022-05-25"), valorReferencia: 24000000, kilometrajeRegistro: 70000, kilometrajeActual: 74000, kilometrajeBasePreventivo: 70000, imagenUrl: "pck-0002.jpg", fechaCreacion: registro },
+      { id: 10, codigo: "VAD-0001", nombre: "Toyota Corolla administrativo", descripcion: "Uso de gerencia", placa: "BGS-310", modeloId: 10, anio: 2023, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 1, fechaAdquisicion: fecha("2023-07-14"), valorReferencia: 16500000, kilometrajeRegistro: 20000, kilometrajeActual: 25400, kilometrajeBasePreventivo: 20000, imagenUrl: "vad-0001.jpg", fechaCreacion: registro },
+      { id: 11, codigo: "VAD-0002", nombre: "Hyundai Tucson administrativo", descripcion: "Uso de jefaturas", placa: "BHK-921", modeloId: 11, anio: 2020, tipoCombustibleId: 2, categoriaId: 6, nivelCriticidadId: 1, estadoActivoId: 4, fechaAdquisicion: fecha("2020-09-09"), valorReferencia: 18000000, kilometrajeRegistro: 110000, kilometrajeActual: 118000, kilometrajeBasePreventivo: 110000, imagenUrl: "vad-0002.jpg", fechaCreacion: registro },
+      { id: 12, codigo: "MBS-0002", nombre: "Microbús Toyota Coaster", descripcion: "Transporte de personal administrativo", placa: "AB-6310", modeloId: 7, anio: 2024, tipoCombustibleId: 1, categoriaId: 4, nivelCriticidadId: 2, estadoActivoId: 1, fechaAdquisicion: fecha("2024-02-02"), valorReferencia: 52000000, kilometrajeRegistro: 15000, kilometrajeActual: 27200, kilometrajeBasePreventivo: 15000, imagenUrl: "mbs-0002.jpg", fechaCreacion: registro },
+    ],
+  });
+
+  await prisma.lecturaPreventiva.createMany({
+    data: [
+      { activoId: 1, usuarioId: 1, kilometraje: 158200, fechaLectura: fecha("2026-12-01T10:00:00") },
+      { activoId: 2, usuarioId: 1, kilometraje: 103900, fechaLectura: fecha("2026-12-01T10:10:00") },
+      { activoId: 3, usuarioId: 1, kilometraje: 64500, fechaLectura: fecha("2026-12-01T10:20:00") },
+      { activoId: 4, usuarioId: 1, kilometraje: 51200, fechaLectura: fecha("2026-12-01T10:30:00") },
+      { activoId: 5, usuarioId: 1, kilometraje: 213500, fechaLectura: fecha("2026-12-01T10:40:00") },
+      { activoId: 6, usuarioId: 1, kilometraje: 91300, fechaLectura: fecha("2026-12-01T10:50:00") },
+      { activoId: 7, usuarioId: 1, kilometraje: 36100, fechaLectura: fecha("2026-12-01T11:00:00") },
+      { activoId: 8, usuarioId: 1, kilometraje: 58900, fechaLectura: fecha("2026-12-01T11:10:00") },
+      { activoId: 10, usuarioId: 1, kilometraje: 25400, fechaLectura: fecha("2026-12-01T11:20:00") },
     ],
   });
 
@@ -342,7 +360,7 @@ async function main() {
   });
 
   // ------------------------------------------------------------------
-  // Órdenes de mantenimiento (una o más en cada estado)
+  // Órdenes de mantenimiento para reproducir los flujos de demostración
   // ------------------------------------------------------------------
   await prisma.ordenMantenimiento.createMany({
     data: [
@@ -350,7 +368,7 @@ async function main() {
       { id: 2, codigo: "OM-2026-0002", activoId: 2, tipoMantenimientoId: 5, prioridadId: 3, estadoOrdenId: 7, usuarioSolicitanteId: 7, motivo: "Ruido metálico y pérdida de frenado en eje trasero", diagnostico: "Desgaste severo de tambores traseros y pastillas delanteras", kilometrajeAlSolicitar: 101200, fechaSolicitud: fecha("2026-07-20T09:15:00"), fechaProgramada: fecha("2026-07-22"), fechaInicio: fecha("2026-07-22T08:00:00"), fechaCierre: fecha("2026-07-23T15:30:00"), costoTotal: 316000 },
       { id: 3, codigo: "OM-2026-0003", activoId: 3, tipoMantenimientoId: 4, prioridadId: 3, estadoOrdenId: 5, usuarioSolicitanteId: 8, motivo: "El camión no enciende por las mañanas", diagnostico: "Batería sin capacidad de carga, revisar alternador", kilometrajeAlSolicitar: 64500, fechaSolicitud: fecha("2026-09-20T10:00:00"), fechaProgramada: fecha("2026-09-24"), fechaInicio: fecha("2026-09-24T08:00:00") },
       { id: 4, codigo: "OM-2026-0004", activoId: 5, tipoMantenimientoId: 6, prioridadId: 4, estadoOrdenId: 6, usuarioSolicitanteId: 6, motivo: "El embrague patina en cambios altos con carga completa", diagnostico: "Kit de embrague desgastado, requiere sustitución", kilometrajeAlSolicitar: 213500, fechaSolicitud: fecha("2026-09-10T07:00:00"), fechaProgramada: fecha("2026-09-15"), fechaInicio: fecha("2026-09-15T08:00:00") },
-      { id: 5, codigo: "OM-2026-0005", activoId: 6, tipoMantenimientoId: 1, prioridadId: 2, estadoOrdenId: 3, usuarioSolicitanteId: 1, motivo: "Alerta de mantenimiento preventivo próximo a vencer", diagnostico: "Servicio preventivo de 12 000 km", kilometrajeAlSolicitar: 91300, fechaSolicitud: fecha("2026-09-22T08:00:00"), fechaProgramada: fecha("2026-09-30") },
+      { id: 5, codigo: "OM-2026-0005", activoId: 6, tipoMantenimientoId: 1, prioridadId: 2, estadoOrdenId: 5, usuarioSolicitanteId: 1, motivo: "Alerta de mantenimiento preventivo próximo a vencer", diagnostico: "Servicio preventivo de 12 000 km", kilometrajeAlSolicitar: 91300, fechaSolicitud: fecha("2026-09-22T08:00:00"), fechaProgramada: fecha("2026-09-30"), fechaInicio: fecha("2026-09-30T08:00:00") },
       { id: 6, codigo: "OM-2026-0006", activoId: 7, tipoMantenimientoId: 7, prioridadId: 1, estadoOrdenId: 2, usuarioSolicitanteId: 9, motivo: "El aire acondicionado no enfría", diagnostico: "Fuga menor en compresor, requiere recarga de R134a", kilometrajeAlSolicitar: 36100, fechaSolicitud: fecha("2026-09-23T14:00:00") },
       { id: 7, codigo: "OM-2026-0007", activoId: 8, tipoMantenimientoId: 1, estadoOrdenId: 1, usuarioSolicitanteId: 7, motivo: "El kilometraje superó el intervalo de mantenimiento preventivo", kilometrajeAlSolicitar: 58900, fechaSolicitud: fecha("2026-09-26T09:00:00") },
       { id: 8, codigo: "OM-2026-0008", activoId: 9, tipoMantenimientoId: 9, prioridadId: 1, estadoOrdenId: 4, usuarioSolicitanteId: 8, motivo: "Corrosión visible en el chasis", diagnostico: "Daño estructural en chasis, reparación no rentable", kilometrajeAlSolicitar: 74000, fechaSolicitud: fecha("2026-08-05T11:00:00"), fechaCierre: fecha("2026-08-07T10:00:00") },
@@ -358,6 +376,14 @@ async function main() {
       { id: 10, codigo: "OM-2026-0010", activoId: 4, tipoMantenimientoId: 8, prioridadId: 2, estadoOrdenId: 7, usuarioSolicitanteId: 6, motivo: "Llantas traseras lisas", diagnostico: "Banda de rodamiento bajo el mínimo legal en 4 llantas", kilometrajeAlSolicitar: 49800, fechaSolicitud: fecha("2026-06-10T10:00:00"), fechaProgramada: fecha("2026-06-12"), fechaInicio: fecha("2026-06-12T08:00:00"), fechaCierre: fecha("2026-06-12T17:00:00"), costoTotal: 742500 },
       { id: 11, codigo: "OM-2026-0011", activoId: 3, tipoMantenimientoId: 11, estadoOrdenId: 1, usuarioSolicitanteId: 8, motivo: "Durante la reparación eléctrica se detectó fuga en la línea de freno", kilometrajeAlSolicitar: 64500, fechaSolicitud: fecha("2026-09-26T18:30:00") },
       { id: 12, codigo: "OM-2026-0012", activoId: 12, tipoMantenimientoId: 1, prioridadId: 2, estadoOrdenId: 7, usuarioSolicitanteId: 6, motivo: "Mantenimiento preventivo por kilometraje", diagnostico: "Servicio de 10 000 km", kilometrajeAlSolicitar: 25000, fechaSolicitud: fecha("2026-08-25T09:00:00"), fechaProgramada: fecha("2026-08-28"), fechaInicio: fecha("2026-08-28T07:00:00"), fechaCierre: fecha("2026-08-28T15:00:00"), costoTotal: 97800 },
+      { id: 13, codigo: "OM-2026-0013", activoId: 7, tipoMantenimientoId: 5, prioridadId: 2, estadoOrdenId: 3, usuarioSolicitanteId: 9, motivo: "Vibración al frenar en descensos", diagnostico: "Revisar discos y pastillas del eje delantero", kilometrajeAlSolicitar: 36100, fechaSolicitud: fecha("2026-09-26T09:15:00"), fechaProgramada: fecha("2026-09-30") },
+    ],
+  });
+
+  await prisma.ordenPreventivaAbierta.createMany({
+    data: [
+      { activoId: 6, ordenId: 5 },
+      { activoId: 8, ordenId: 7 },
     ],
   });
 
@@ -395,6 +421,7 @@ async function main() {
       asig(3, 9, "2026-09-24T08:00:00", 3, 9000),
       asig(4, 7, "2026-09-15T08:00:00", 6, 12000),
       asig(4, 1, "2026-09-15T08:00:00", 4, 9500),
+      asig(5, 1, "2026-09-30T08:30:00", 1, 9500),
       asig(10, 4, "2026-06-12T08:00:00", 5, 8500),
       asig(10, 6, "2026-06-12T08:00:00", 5, 8000),
       asig(12, 7, "2026-08-28T07:00:00", 3, 12000),
@@ -430,6 +457,7 @@ async function main() {
       ho(5, null, 1, "2026-09-22T08:00:00", 1, "Generada desde alerta de mantenimiento preventivo"),
       ho(5, 1, 2, "2026-09-22T13:00:00", 3),
       ho(5, 2, 3, "2026-09-23T09:00:00", 1, "Programada para el 30/09"),
+      ho(5, 3, 5, "2026-09-30T08:00:00", 3),
       ho(6, null, 1, "2026-09-23T14:00:00", 9),
       ho(6, 1, 2, "2026-09-24T10:00:00", 3, "Fuga menor en compresor de A/C"),
       ho(7, null, 1, "2026-09-26T09:00:00", 7),
@@ -451,6 +479,9 @@ async function main() {
       ho(12, 2, 3, "2026-08-26T08:00:00", 1),
       ho(12, 3, 5, "2026-08-28T07:00:00", 3),
       ho(12, 5, 7, "2026-08-28T15:00:00", 3),
+      ho(13, null, 1, "2026-09-26T09:15:00", 9),
+      ho(13, 1, 2, "2026-09-26T11:00:00", 3),
+      ho(13, 2, 3, "2026-09-26T13:30:00", 1),
     ],
   });
 
@@ -474,6 +505,7 @@ async function main() {
       ha(12, 2, 1, "2026-08-28T15:00:00", 3, 12, "Automático: orden Completada"),
       ha(5, 1, 2, "2026-09-15T08:00:00", 3, 4, "Automático: orden En Ejecución"),
       ha(3, 1, 2, "2026-09-24T08:00:00", 3, 3, "Automático: orden En Ejecución"),
+      ha(6, 1, 2, "2026-09-30T08:00:00", 3, 5, "Automático: orden En Ejecución"),
     ],
   });
 

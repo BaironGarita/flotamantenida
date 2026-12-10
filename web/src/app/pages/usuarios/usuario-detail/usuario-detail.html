@@ -1,0 +1,28 @@
+<a mat-button routerLink="/usuarios"><span aria-hidden="true">←</span> Volver a usuarios</a>
+<app-page-intro title="Detalle del usuario" description="Información de la cuenta y acceso asignado." />
+
+@if (loading()) {
+  <p role="status">Cargando usuario...</p>
+} @else if (error()) {
+  <div role="alert">
+    <p>{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="load()">Reintentar</button>
+  </div>
+} @else if (user(); as item) {
+  <section class="detail-card" aria-label="Información del usuario">
+    <h2>{{ item.nombreCompleto }}</h2>
+    <dl>
+      <dt>Correo de acceso</dt>
+      <dd>{{ item.correo }}</dd>
+      <dt>Rol</dt>
+      <dd>{{ item.rol.nombre }}</dd>
+      <dt>Estado</dt>
+      <dd>{{ item.activo ? 'Activo' : 'Inactivo' }}</dd>
+      <dt>Fecha de registro</dt>
+      <dd>{{ item.fechaCreacion | date: 'medium' }}</dd>
+      <dt>Último acceso</dt>
+      <dd>{{ item.ultimoAcceso ? (item.ultimoAcceso | date: 'medium') : 'Sin accesos registrados' }}</dd>
+    </dl>
+    <a mat-flat-button [routerLink]="['/usuarios', item.id, 'editar']">Editar usuario</a>
+  </section>
+}

@@ -1,0 +1,53 @@
+.asset-form {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.form-error {
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+@media (max-width: 650px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.asset-preview {
+  width: 100%;
+  max-width: 360px;
+  max-height: 230px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.image-field {
+  display: grid;
+  gap: 12px;
+}
+.pending-fields {
+  padding: 16px;
+  border: 1px solid #e8cb80;
+  border-radius: 12px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  line-height: 1.5;
+}
+.pending-fields ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}

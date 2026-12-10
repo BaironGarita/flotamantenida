@@ -12,7 +12,7 @@ export class CategoriaActivoRoutes {
     router.get("/:id", asyncHandler(controller.obtenerPorId));
     router.post("/", validateRequest(createCategoriaActivoSchema), asyncHandler(controller.crear));
     router.put("/:id", validateRequest(updateCategoriaActivoSchema), asyncHandler(controller.actualizar));
-    router.delete("/:id", asyncHandler(controller.desactivar));
+    router.delete("/:id", asyncHandler(controller.eliminar));
     return router;
   }
 }

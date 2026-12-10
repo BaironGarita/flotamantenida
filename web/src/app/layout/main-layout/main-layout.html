@@ -1,17 +1,45 @@
 <div class="app-shell">
   <app-header
-    [publicMenu]="publicMenu"
-    [maintenanceMenu]="maintenanceMenu"
-    [managementMenu]="managementMenu"
-    [currentUser]="currentUser()"
-    [isCoordinator]="isCoordinator()"
-    (selectRole)="selectRole($event)"
-    (logoutUser)="currentUser.set(null)"
+    [publicMenu]="publicMenu()"
+    [maintenanceMenu]="maintenanceMenu()"
+    [managementMenu]="managementMenu()"
+    [compact]="compact()"
   />
-  <div class="demo-notice">
-    Aplicación de clase · Las vistas demo solo cambian el menú; no representan una sesión
-    autenticada.
-  </div>
-  <main id="main-content" class="content"><router-outlet /></main>
+  <mat-sidenav-container class="navigation-shell">
+    <mat-sidenav mode="side" [opened]="!compact()" class="side-menu">
+      <nav aria-label="Menú lateral">
+        @for (item of publicMenu(); track item.path) {
+          <a
+            class="side-link"
+            [routerLink]="item.path"
+            routerLinkActive="active-side-link"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+          >
+            <mat-icon>{{ item.icon }}</mat-icon>
+            {{ item.label }}
+          </a>
+        }
+        @if (maintenanceMenu().length > 0) {
+          <span class="side-heading">Catálogos</span>
+        }
+        @for (item of maintenanceMenu(); track item.path) {
+          <a class="side-link" [routerLink]="item.path" routerLinkActive="active-side-link">
+            <mat-icon>{{ item.icon }}</mat-icon>
+            {{ item.label }}
+          </a>
+        }
+        <span class="side-heading">Consultas</span>
+        @for (item of managementMenu(); track item.path) {
+          <a class="side-link" [routerLink]="item.path" routerLinkActive="active-side-link">
+            <mat-icon>{{ item.icon }}</mat-icon>
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+    </mat-sidenav>
+    <mat-sidenav-content class="page-area">
+      <main id="main-content" class="content"><router-outlet /></main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
   <app-footer />
 </div>

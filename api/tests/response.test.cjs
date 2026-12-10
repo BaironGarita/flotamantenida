@@ -24,6 +24,29 @@ test('DTO de orden conserva identidad pública y elimina hashes en relaciones an
   assert.equal(output.usuarioSolicitante.nombreCompleto, 'Persona de prueba');
   assert.equal(output.activo.categoria.nombre, 'Carga');
 });
+test('DTO expone costos acumulados de órdenes abiertas y excluye repuestos pendientes', () => {
+  const output = dto.ordenResponseDto({
+    id: 1,
+    estadoOrdenId: 5,
+    costoTotal: new Prisma.Decimal('0'),
+    tecnicos: [
+      { horasTrabajadas: new Prisma.Decimal('1.25'), tarifaHoraAplicada: new Prisma.Decimal('12.40') },
+      { horasTrabajadas: new Prisma.Decimal('0.50'), tarifaHoraAplicada: new Prisma.Decimal('10.00') },
+    ],
+    repuestos: [
+      { cantidad: 2, costoUnitario: new Prisma.Decimal('3.25'), pendiente: false },
+      { cantidad: 10, costoUnitario: new Prisma.Decimal('99.99'), pendiente: true },
+    ],
+  });
+  assert.equal(output.costoTotal, '0');
+  assert.equal(output.costoAcumulado, '27.00');
+  assert.equal(Object.hasOwn(dto.ordenResponseDto({
+    id: 2,
+    estadoOrdenId: 7,
+    tecnicos: [],
+    repuestos: [],
+  }), 'costoAcumulado'), false);
+});
 test('DTOs convierten fechas e importes sin perder valores cero o nulos', () => {
   const output = dto.activoResponseDto({ id: 1, fechaAdquisicion: new Date('2024-06-01T00:00:00Z'),
     valorReferencia: new Prisma.Decimal('1234.50'), kilometrajeActual: 0, imagenUrl: null,

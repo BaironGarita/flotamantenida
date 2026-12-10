@@ -1,0 +1,93 @@
+<a mat-button routerLink="/tecnicos">← Volver al listado</a>
+<app-page-intro
+  [title]="editing ? 'Editar técnico' : 'Registrar técnico'"
+  description="Completá los datos obligatorios y revisá los mensajes antes de guardar."
+/>
+<app-view-state [loading]="loading()" [error]="loadError()" (retry)="load()" />
+@if (!loading() && !loadError()) {
+  <form class="category-form" (submit)="save($event)" novalidate>
+    @if (formError()) {
+      <div class="form-error" role="alert">{{ formError() }}</div>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Identificación (obligatorio)</mat-label
+      ><input matInput type="text" [formField]="technicianForm.identificacion" />
+      @if (technicianForm.identificacion().touched() && technicianForm.identificacion().invalid()) {
+        <mat-error>{{ technicianForm.identificacion().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['identificacion']) {
+      <p class="form-error" role="alert">Identificación: {{ fieldErrors()['identificacion'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Nombre completo (obligatorio)</mat-label
+      ><input matInput type="text" [formField]="technicianForm.nombreCompleto" />
+      @if (technicianForm.nombreCompleto().touched() && technicianForm.nombreCompleto().invalid()) {
+        <mat-error>{{ technicianForm.nombreCompleto().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['nombreCompleto']) {
+      <p class="form-error" role="alert">Nombre completo: {{ fieldErrors()['nombreCompleto'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Teléfono (obligatorio)</mat-label
+      ><input matInput type="text" [formField]="technicianForm.telefono" />
+      @if (technicianForm.telefono().touched() && technicianForm.telefono().invalid()) {
+        <mat-error>{{ technicianForm.telefono().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['telefono']) {
+      <p class="form-error" role="alert">Teléfono: {{ fieldErrors()['telefono'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Correo (obligatorio)</mat-label
+      ><input matInput type="email" [formField]="technicianForm.correo" />
+      @if (technicianForm.correo().touched() && technicianForm.correo().invalid()) {
+        <mat-error>{{ technicianForm.correo().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['correo']) {
+      <p class="form-error" role="alert">Correo: {{ fieldErrors()['correo'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Tarifa por hora (obligatorio)</mat-label
+      ><input matInput type="number" step="0.01" [formField]="technicianForm.tarifaHora" />
+      @if (technicianForm.tarifaHora().touched() && technicianForm.tarifaHora().invalid()) {
+        <mat-error>{{ technicianForm.tarifaHora().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['tarifaHora']) {
+      <p class="form-error" role="alert">Tarifa por hora: {{ fieldErrors()['tarifaHora'] }}</p>
+    }
+    <mat-form-field appearance="outline"
+      ><mat-label>Disponibilidad (obligatorio)</mat-label
+      ><mat-select [formField]="technicianForm.disponible"
+        ><mat-option [value]="true">Disponible</mat-option
+        ><mat-option [value]="false">No disponible</mat-option></mat-select
+      >
+      @if (technicianForm.disponible().touched() && technicianForm.disponible().invalid()) {
+        <mat-error>{{ technicianForm.disponible().errors()[0]?.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (fieldErrors()['disponible']) {
+      <p class="form-error" role="alert">Disponibilidad: {{ fieldErrors()['disponible'] }}</p>
+    }
+
+    @if (pendingFields().length) {
+      <section class="form-warning" role="status">
+        <strong>Para guardar, revisá:</strong>
+        <ul>
+          @for (field of pendingFields(); track field.label) {
+            <li>{{ field.label }}: {{ field.message }}</li>
+          }
+        </ul>
+      </section>
+    }
+    <div class="form-actions">
+      <a mat-button [routerLink]="editing ? ['/tecnicos', editingId] : ['/tecnicos']">Cancelar</a
+      ><button mat-flat-button type="submit" [disabled]="saving() || technicianForm().invalid()">
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+}

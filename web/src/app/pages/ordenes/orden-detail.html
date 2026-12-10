@@ -1,0 +1,171 @@
+<a mat-button routerLink="/ordenes">Volver a órdenes</a>
+<app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+@if (!loading() && !error()) {
+  @if (order(); as item) {
+    <app-page-intro [title]="item.codigo" [description]="item.activo.nombre" />
+    <section class="order-card">
+      <h2>Estado de la orden</h2>
+      <app-status-badge [label]="item.estadoOrden.nombre" [tone]="tone(item.estadoOrden.id)" />
+      <ol class="order-flow" aria-label="Ciclo de la orden">
+        @for (step of steps(); track step.id) {
+          <li [attr.aria-current]="step.id === item.estadoOrden.id ? 'step' : null">{{ step.name }}</li>
+        }
+      </ol>
+      @if (actions().length > 0 || canResume()) {
+        <div class="order-actions" aria-label="Acciones disponibles" role="group">
+          @for (action of actions(); track action) {
+            @if (action === 'rechazar' || action === 'cancelar') {
+              <button mat-stroked-button type="button" (click)="openTransition(action)">{{ transitionLabels[action] }}</button>
+            } @else {
+              <button mat-flat-button type="button"
+                [disabled]="action === 'completar' && completionBlockers().length > 0"
+                [attr.aria-describedby]="action === 'completar' && completionBlockers().length > 0 ? 'completion-blockers' : null"
+                (click)="openTransition(action)">{{ transitionLabels[action] }}</button>
+            }
+          }
+          @if (canResume()) {
+            <button mat-flat-button type="button" (click)="openExecution({ kind: 'resume' })">Reanudar ejecución</button>
+          }
+        </div>
+        @if (completionBlockers().length > 0) {
+          <p id="completion-blockers" class="order-notice">{{ completionBlockers().join(' ') }}</p>
+        }
+      }
+      <dl class="order-facts">
+        <div><dt>Activo</dt><dd><a [routerLink]="['/vehiculos', item.activo.id]">{{ item.activo.codigo }} · {{ item.activo.nombre }}</a></dd></div>
+        <div><dt>Estado del activo</dt><dd>{{ item.activo.estadoActivo.nombre }}</dd></div>
+        <div><dt>Tipo</dt><dd>{{ item.tipoMantenimiento.clase.nombre }} · {{ item.tipoMantenimiento.nombre }}</dd></div>
+        <div><dt>Prioridad</dt><dd>{{ item.prioridad?.nombre ?? 'Sin definir' }}</dd></div>
+        <div><dt>Solicitante</dt><dd>{{ item.usuarioSolicitante.nombreCompleto }}</dd></div>
+        <div><dt>Fecha de solicitud</dt><dd>{{ item.fechaSolicitud | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        <div><dt>Kilometraje al solicitar</dt><dd>{{ item.kilometrajeAlSolicitar | number }} km</dd></div>
+        @if (item.fechaProgramada) {
+          <div><dt>Fecha programada</dt><dd>{{ item.fechaProgramada | date:'dd/MM/yyyy':'UTC' }}</dd></div>
+        }
+        @if (item.fechaInicio) {
+          <div><dt>Inicio</dt><dd>{{ item.fechaInicio | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        }
+        @if (item.fechaCierre) {
+          <div><dt>Cierre</dt><dd>{{ item.fechaCierre | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        }
+        <div class="order-wide"><dt>Motivo</dt><dd>{{ item.motivo }}</dd></div>
+        @if (item.diagnostico) {
+          <div class="order-wide"><dt>Diagnóstico y alcance</dt><dd>{{ item.diagnostico }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="order-card">
+      <div class="order-section-heading">
+        <h2>Técnicos asignados</h2>
+        @if (canRecordExecution()) {
+          <button mat-stroked-button type="button" (click)="openExecution({ kind: 'technician' })">Asignar técnico</button>
+        }
+      </div>
+      @if (item.tecnicos.length > 0) {
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Técnico</th><th>Especialidad</th><th>Fecha de asignación</th><th>Horas</th><th>Tarifa aplicada</th><th>Costo</th>
+              @if (canRecordExecution()) { <th>Acción</th> }
+            </tr></thead>
+            <tbody>
+              @for (assignment of item.tecnicos; track assignment.tecnico.id) {
+                <tr>
+                  <td>{{ assignment.tecnico.nombreCompleto }}</td>
+                  <td>{{ item.tipoMantenimiento.especialidad.nombre }}</td>
+                  <td>{{ assignment.fechaAsignacion | date:'dd/MM/yyyy':'UTC' }}</td>
+                  <td>{{ assignment.horasTrabajadas | number:'1.1-2' }}</td>
+                  <td>{{ assignment.tarifaHoraAplicada | currency:'CRC':'₡' }}</td>
+                  <td>{{ assignment.costoManoObra | currency:'CRC':'₡' }}</td>
+                  @if (canRecordExecution()) {
+                    <td><button mat-button type="button" (click)="openExecution({ kind: 'hours', technician: assignment.tecnico })"
+                      [attr.aria-label]="'Registrar horas de ' + assignment.tecnico.nombreCompleto">Registrar horas</button></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>Aún no hay técnicos asignados.</p>
+      }
+      <p>Total de horas <strong>{{ item.resumenEjecucion.horasTrabajadas | number:'1.1-2' }}</strong>
+        · Mano de obra <strong>{{ item.resumenEjecucion.costoManoObra | currency:'CRC':'₡' }}</strong></p>
+    </section>
+    <section class="order-card">
+      <div class="order-section-heading">
+        <h2>Repuestos registrados</h2>
+        @if (canRecordExecution()) {
+          <button mat-stroked-button type="button" (click)="openExecution({ kind: 'part' })">Registrar repuesto</button>
+        }
+      </div>
+      @if (item.repuestos.length > 0) {
+        <div class="table-container">
+          <table>
+            <thead><tr><th>Repuesto</th><th>Proveedor</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th>Condición</th></tr></thead>
+            <tbody>
+              @for (part of item.repuestos; track part.id) {
+                <tr>
+                  <td>{{ part.repuesto.codigo }} · {{ part.repuesto.nombre }}</td>
+                  <td>{{ part.proveedor.nombre }}</td>
+                  <td>{{ part.cantidad | number }}</td>
+                  <td>{{ part.costoUnitario | currency:'CRC':'₡' }}</td>
+                  <td>{{ part.subtotal | currency:'CRC':'₡' }}</td>
+                  <td><app-status-badge [label]="part.pendiente ? 'Pendiente' : 'Utilizado'"
+                    [tone]="part.pendiente ? 'warning' : 'success'" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>Aún no hay repuestos registrados.</p>
+      }
+      <p>Subtotal de repuestos utilizados <strong>{{ item.resumenEjecucion.costoRepuestos | currency:'CRC':'₡' }}</strong></p>
+    </section>
+    <section class="order-card">
+      <h2>Resumen de costos</h2>
+      <dl class="order-facts">
+        <div><dt>Mano de obra</dt><dd>{{ item.resumenEjecucion.costoManoObra | currency:'CRC':'₡' }}</dd></div>
+        <div><dt>Repuestos utilizados</dt><dd>{{ item.resumenEjecucion.costoRepuestos | currency:'CRC':'₡' }}</dd></div>
+      </dl>
+      @if (item.costoAcumulado !== undefined) {
+        <p>Costo acumulado <strong>{{ item.costoAcumulado | currency:'CRC':'₡' }}</strong></p>
+      } @else if (item.estadoOrden.id === 7) {
+        <p>Costo final <strong>{{ item.costoTotal | currency:'CRC':'₡' }}</strong></p>
+      } @else {
+        <p>Esta orden no tiene un costo final registrado.</p>
+      }
+      @if (canViewCosts()) {
+        <a mat-stroked-button [routerLink]="['/ordenes', item.id, 'costos']">Ver desglose de costos</a>
+      }
+    </section>
+    <section class="order-card" aria-labelledby="order-history-heading">
+      <h2 id="order-history-heading">Historial</h2>
+      @if (item.historial.length > 0) {
+        <div class="table-container">
+          <table aria-labelledby="order-history-heading">
+            <thead><tr><th>Fecha y hora</th><th>Estado anterior</th><th>Nuevo estado</th><th>Responsable</th><th>Observación</th></tr></thead>
+            <tbody>
+              @for (entry of item.historial; track entry.id) {
+                <tr>
+                  <td>{{ entry.fechaCambio | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    @if (entry.estadoAnterior; as previous) {
+                      <app-status-badge [label]="previous.nombre" [tone]="tone(previous.id)" />
+                    } @else { — }
+                  </td>
+                  <td><app-status-badge [label]="entry.estadoNuevo.nombre" [tone]="tone(entry.estadoNuevo.id)" /></td>
+                  <td>{{ entry.usuario.nombreCompleto }} <small>{{ entry.usuario.rol.nombre }}</small></td>
+                  <td>{{ entry.observacion ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No hay movimientos registrados.</p>
+      }
+    </section>
+  }
+}

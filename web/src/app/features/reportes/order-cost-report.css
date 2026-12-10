@@ -1,0 +1,190 @@
+.report-heading,
+.order-context,
+.cost-summary,
+.comparison {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.report-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px;
+  margin: 10px 0 14px;
+}
+.report-heading h1 {
+  margin: 0 0 7px;
+  font-size: 26px;
+  letter-spacing: -0.5px;
+}
+.report-heading p {
+  margin: 0;
+  color: var(--muted);
+}
+.order-state {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--primary);
+  background: var(--lavender);
+  font-size: 12px;
+  font-weight: 700;
+}
+.order-context {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 20px;
+}
+.order-context div {
+  display: grid;
+  gap: 6px;
+}
+.order-context span,
+.cost-lines dt,
+.comparison-result span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cost-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 20px;
+  margin-top: 14px;
+}
+h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+h3 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.cost-lines {
+  margin: 0;
+}
+.cost-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.cost-lines dt,
+.cost-lines dd { margin: 0; }
+.cost-lines dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.cost-lines .total-line {
+  margin-top: 4px;
+  border-top: 2px solid var(--primary);
+}
+.total-line dt,
+.total-line dd { color: var(--ink); font-weight: 700; }
+.projected-line dt,
+.projected-line dd { font-weight: 700; }
+.proportion-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.proportion-row strong { font-variant-numeric: tabular-nums; }
+.proportion-row progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--accent);
+}
+.proportions p,
+.comparison p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 1.3fr;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  margin-top: 14px;
+}
+.comparison h2 { margin-bottom: 6px; }
+.comparison-result {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 14px;
+}
+.comparison-result > div {
+  display: grid;
+  gap: 5px;
+}
+.comparison-result strong { font-variant-numeric: tabular-nums; }
+.comparison-badge {
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.comparison-badge.success { color: var(--success-text); background: var(--accent-soft); }
+.comparison-badge.warning { color: var(--warning); background: var(--warning-soft); }
+.comparison-badge.neutral { color: var(--muted); background: var(--lavender); }
+.empty-note {
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.detail-section { margin-top: 24px; }
+.table-container {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+th {
+  padding: 12px 14px;
+  color: var(--muted);
+  background: var(--lavender);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+td {
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+td small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.empty-row { color: var(--muted); text-align: center; }
+@media (max-width: 900px) {
+  .cost-summary { grid-template-columns: 1fr; }
+  .comparison { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .report-heading { flex-direction: column; }
+  .report-heading h1 { font-size: 23px; }
+  .order-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .comparison-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

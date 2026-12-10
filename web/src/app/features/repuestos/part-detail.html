@@ -1,0 +1,149 @@
+<a mat-button routerLink="/repuestos">← Volver a repuestos</a>
+<app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+@if (!loading() && !error() && part(); as item) {
+  <app-page-intro
+    eyebrow="Detalle de repuesto"
+    [title]="item.nombre"
+    [description]="item.codigo + ' · ' + (item.descripcion || 'Sin descripción')"
+  />
+  <h2>Inventario del repuesto</h2>
+  <div class="list-actions">
+    <span
+      >Unidad: {{ item.unidadMedida?.nombre }} · Stock actual:
+      {{ item.stockActual | number: '1.0-0' }} · Mínimo:
+      {{ item.stockMinimo | number: '1.0-0' }}</span>@if (canEdit()) {
+    <a mat-flat-button [routerLink]="['/repuestos', item.id, 'editar']">Editar</a>
+  }
+  </div>
+  <p [class.form-warning]="item.stockBajo">
+    Stock bajo: {{ item.stockBajo ? 'Sí' : 'No' }} · Faltante:
+    {{ item.faltanteStock | number: '1.0-0' }}
+  </p>
+  <h2>Proveedores ({{ item.cantidadProveedores ?? 0 | number: '1.0-0' }})</h2>
+  @if (!item.proveedores?.length) {
+    <p>No hay proveedores asociados.</p>
+  } @else {
+    <div class="table-container">
+      <table mat-table [dataSource]="item.proveedores" aria-label="Proveedores del repuesto">
+        <ng-container matColumnDef="proveedor">
+          <th mat-header-cell *matHeaderCellDef>Proveedor</th>
+          <td mat-cell *matCellDef="let relation">
+            <a [routerLink]="['/proveedores', relation.proveedorId]">{{
+              relation.proveedor?.nombre
+            }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="precio">
+          <th mat-header-cell *matHeaderCellDef>Precio ofrecido</th>
+          <td mat-cell *matCellDef="let relation">
+            {{ relation.precio | currency: 'CRC' : 'symbol' : '1.2-2' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="entrega">
+          <th mat-header-cell *matHeaderCellDef>Tiempo de entrega</th>
+          <td mat-cell *matCellDef="let relation">
+            {{ relation.tiempoEntregaDias | number: '1.0-0' }}
+            {{ relation.tiempoEntregaDias === 1 ? 'día' : 'días' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let relation">
+            <button
+              mat-button
+              type="button"
+              [disabled]="savingRelation()"
+              (click)="editRelation(relation)"
+            >
+              Actualizar condiciones
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="relationColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: relationColumns()"></tr>
+      </table>
+    </div>
+  }
+  @if (canEdit()) {
+  @if (relationError()) {
+    <p class="form-error" role="alert">{{ relationError() }}</p>
+  }
+  @if (!availableSuppliers().length && !relationOpen()) {
+    <p>No quedan proveedores disponibles para asociar.</p>
+  } @else if (!relationOpen()) {
+    <button mat-flat-button type="button" (click)="relationOpen.set(true)">
+      Asociar proveedor
+    </button>
+  }
+  @if (relationOpen()) {
+    <form class="category-form" (submit)="saveRelation($event)" novalidate>
+      <h3>
+        {{ editingSupplierId() === null ? 'Asociar proveedor' : 'Actualizar condiciones' }} —
+        {{ item.codigo }} · {{ item.nombre }}
+      </h3>
+      <mat-form-field appearance="outline"
+        ><mat-label>Proveedor (obligatorio)</mat-label
+        ><mat-select [formField]="relationForm.proveedorId">
+          @if (editingSupplierId() !== null) {
+            <mat-option [value]="editingSupplierId()">{{ selectedSupplierName() }}</mat-option>
+          } @else {
+            <mat-option [value]="0">Seleccione</mat-option>
+            @for (supplier of availableSuppliers(); track supplier.id) {
+              <mat-option [value]="supplier.id">{{ supplier.nombre }}</mat-option>
+            }
+          }
+        </mat-select>
+        @if (relationForm.proveedorId().touched() && relationForm.proveedorId().invalid()) {
+          <mat-error>{{ relationForm.proveedorId().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      @if (fieldErrors()['proveedorId']) {
+        <p class="form-error" role="alert">Proveedor: {{ fieldErrors()['proveedorId'] }}</p>
+      }
+      <mat-form-field appearance="outline"
+        ><mat-label>Precio ofrecido (obligatorio)</mat-label
+        ><input matInput type="number" step="0.01" [formField]="relationForm.precio" />
+        @if (relationForm.precio().touched() && relationForm.precio().invalid()) {
+          <mat-error>{{ relationForm.precio().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      @if (fieldErrors()['precio']) {
+        <p class="form-error" role="alert">Precio: {{ fieldErrors()['precio'] }}</p>
+      }
+      <mat-form-field appearance="outline"
+        ><mat-label>Entrega en días (obligatorio)</mat-label
+        ><input matInput type="number" step="1" [formField]="relationForm.tiempoEntregaDias" />
+        @if (
+          relationForm.tiempoEntregaDias().touched() && relationForm.tiempoEntregaDias().invalid()
+        ) {
+          <mat-error>{{ relationForm.tiempoEntregaDias().errors()[0]?.message }}</mat-error>
+        }
+      </mat-form-field>
+      @if (fieldErrors()['tiempoEntregaDias']) {
+        <p class="form-error" role="alert">Entrega: {{ fieldErrors()['tiempoEntregaDias'] }}</p>
+      }
+      @if (pendingFields().length) {
+        <section class="form-warning" role="status">
+          <strong>Para guardar, revisá:</strong>
+          <ul>
+            @for (field of pendingFields(); track field.label) {
+              <li>{{ field.label }}: {{ field.message }}</li>
+            }
+          </ul>
+        </section>
+      }
+      <div class="form-actions">
+        <button mat-button type="button" [disabled]="savingRelation()" (click)="cancelEdit()">
+          Cancelar</button
+        ><button
+          mat-flat-button
+          type="submit"
+          [disabled]="savingRelation() || relationForm().invalid()"
+        >
+          {{ savingRelation() ? 'Guardando...' : 'Guardar condiciones' }}
+        </button>
+      </div>
+    </form>
+  }
+  }
+}

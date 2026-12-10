@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>{{ label }} · {{ data.order.codigo }}</h2>
+<form novalidate (submit)="save($event)">
+  <mat-dialog-content>
+    <p><strong>Activo</strong> {{ data.order.activo.codigo }} · {{ data.order.activo.nombre }}</p>
+    @if (data.action === 'rechazar') {
+      <p>La orden quedará Rechazada. Es un estado final y no admitirá más acciones.</p>
+    } @else if (data.action === 'iniciar') {
+      <p>La orden pasará a En Ejecución y el activo quedará En Mantenimiento.</p>
+    } @else if (data.action === 'completar') {
+      <p>Al confirmar, la orden quedará Completada y se guardará el costo final.</p>
+      <dl class="completion-costs" aria-label="Resumen de costos">
+        <div><dt>Repuestos utilizados</dt><dd>{{ data.order.resumenEjecucion.costoRepuestos | currency:'CRC':'₡' }}</dd></div>
+        <div><dt>Mano de obra</dt><dd>{{ data.order.resumenEjecucion.costoManoObra | currency:'CRC':'₡' }}</dd></div>
+        <div class="completion-total"><dt>Total</dt><dd>{{ data.order.costoAcumulado | currency:'CRC':'₡' }}</dd></div>
+      </dl>
+    } @else if (data.action === 'cancelar') {
+      <p>La orden quedará Cancelada. Es un estado final y no admitirá más acciones.</p>
+    }
+
+    @if (diagnosing) {
+      <app-view-state
+        [loading]="loading()" [error]="loadError()" [empty]="!priorities().length"
+        emptyMessage="No hay prioridades disponibles." (retry)="loadPriorities()" />
+    }
+    @if (!loading() && !loadError() && (!diagnosing || priorities().length)) {
+      <div class="transition-fields">
+        @if (diagnosing) {
+          <mat-form-field appearance="outline">
+            <mat-label>Diagnóstico y alcance</mat-label>
+            <textarea matInput rows="4" [formField]="fields.diagnostico"></textarea>
+            <mat-hint>Describí el problema y el trabajo que se debe realizar.</mat-hint>
+            <mat-error>{{ fields.diagnostico().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Prioridad</mat-label>
+            <mat-select [formField]="fields.prioridadId">
+              @for (priority of priorities(); track priority.id) {
+                <mat-option [value]="priority.id">{{ priority.nombre }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ fields.prioridadId().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        }
+        @if (approving) {
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha programada</mat-label>
+            <input matInput type="date" [formField]="fields.fechaProgramada" />
+            <mat-error>{{ fields.fechaProgramada().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline">
+          <mat-label>{{ cancelling ? 'Motivo de la cancelación' : 'Observación (opcional)' }}</mat-label>
+          <textarea matInput rows="3" [formField]="fields.observacion"></textarea>
+          <mat-error>{{ fields.observacion().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </div>
+    }
+    @if (saveError(); as error) {
+      <div class="transition-error" role="alert">
+        {{ error }}
+        @if (fieldErrors().length > 0) {
+          <ul>
+            @for (issue of fieldErrors(); track $index) {
+              <li>{{ fieldLabels[issue.field] ?? issue.field }}: {{ issue.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" [disabled]="saving()">Volver</button>
+    <button mat-flat-button type="submit" [class.danger-action]="data.action === 'rechazar' || data.action === 'cancelar'"
+      [disabled]="saving() || loading() || !!loadError() || (diagnosing && !priorities().length)">
+      {{ saving() ? 'Guardando…' : label }}
+    </button>
+  </mat-dialog-actions>
+</form>

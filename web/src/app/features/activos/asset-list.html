@@ -1,0 +1,133 @@
+<app-page-intro
+  title="Activos"
+  description="Inventario de vehículos, categorías y estados de la flota."
+/>
+<div class="list-actions">
+  <span>Gestión de activos</span>
+  @if (canEdit()) {
+    <a mat-flat-button routerLink="/vehiculos/nuevo"><mat-icon>add</mat-icon> Nuevo activo</a>
+  }
+</div>
+<section class="filters" aria-label="Filtros de activos">
+  @if (filterError()) {
+    <div role="alert">
+      {{ filterError() }}
+      <button mat-button type="button" (click)="loadFilters()">Recargar filtros</button>
+    </div>
+  }
+  @if (canReadCatalogs()) {
+  <mat-form-field appearance="outline"
+    ><mat-label>Categoría</mat-label
+    ><mat-select
+      [value]="selectedCategoryId()"
+      (selectionChange)="selectedCategoryId.set($event.value)"
+      ><mat-option [value]="null">Todas las categorías</mat-option>
+      @for (category of categories(); track category.id) {
+        <mat-option [value]="category.id">{{ category.nombre }}</mat-option>
+      }
+    </mat-select></mat-form-field
+  >
+  }
+  <mat-form-field appearance="outline"
+    ><mat-label>Estado</mat-label
+    ><mat-select [value]="selectedStateId()" (selectionChange)="selectedStateId.set($event.value)"
+      ><mat-option [value]="null">Todos los estados</mat-option>
+      @for (state of states(); track state.id) {
+        <mat-option [value]="state.id">{{ state.nombre }}</mat-option>
+      }
+    </mat-select></mat-form-field
+  >
+  <button mat-flat-button type="button" (click)="applyFilters()" [disabled]="loading()">
+    Aplicar</button
+  ><button mat-button type="button" (click)="clearFilters()" [disabled]="loading()">Limpiar</button>
+</section>
+<app-view-state
+  [loading]="loading()"
+  [error]="error()"
+  [empty]="empty()"
+  emptyMessage="No hay activos que coincidan con los filtros."
+  (retry)="load()"
+/>
+@if (!loading() && !error() && !empty()) {
+  <div class="table-container">
+    <table mat-table [dataSource]="vehicles()" aria-label="Inventario de activos">
+      <ng-container matColumnDef="codigo"
+        ><th mat-header-cell *matHeaderCellDef>Código</th>
+        <td mat-cell *matCellDef="let vehicle">{{ vehicle.codigo }}</td></ng-container
+      >
+      <ng-container matColumnDef="nombre"
+        ><th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let vehicle">
+          <a class="asset-name" [routerLink]="['/vehiculos', vehicle.id]">
+            @if (!broken().has(vehicle.id) && images.imageUrl(vehicle.imagenUrl); as image) {
+              <img class="asset-thumbnail" [authenticatedImage]="image" alt="" (error)="imageFailed(vehicle.id)" />
+            } @else {
+              <mat-icon aria-hidden="true">local_shipping</mat-icon>
+            }
+            {{ vehicle.nombre }}
+          </a>
+        </td></ng-container
+      >
+      <ng-container matColumnDef="categoria"
+        ><th mat-header-cell *matHeaderCellDef>Categoría</th>
+        <td mat-cell *matCellDef="let vehicle">
+          @if (canReadCatalogs()) {
+            <a [routerLink]="['/categorias', vehicle.categoria.id]">{{ vehicle.categoria.nombre }}</a>
+          } @else {
+            {{ vehicle.categoria.nombre }}
+          }
+        </td></ng-container
+      >
+      <ng-container matColumnDef="placa"
+        ><th mat-header-cell *matHeaderCellDef>Placa</th>
+        <td mat-cell *matCellDef="let vehicle">{{ vehicle.placa }}</td></ng-container
+      >
+      <ng-container matColumnDef="estado"
+        ><th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let vehicle">
+          <app-status-badge
+            [label]="vehicle.estadoActivo.nombre"
+            [tone]="statusTone(vehicle.estadoActivo.nombre)"
+          /></td
+      ></ng-container>
+      <ng-container matColumnDef="preventivo">
+        <th mat-header-cell *matHeaderCellDef>Preventivo</th>
+        <td mat-cell *matCellDef="let vehicle">
+          @if (preventiveState(vehicle); as state) {
+            <app-status-badge [label]="preventiveLabels[state]" [tone]="preventiveTones[state]" />
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="antiguedad"
+        ><th mat-header-cell *matHeaderCellDef>Antigüedad</th>
+        <td mat-cell *matCellDef="let vehicle">
+          {{ vehicle.antiguedadAnios ?? 0 | number: '1.0-0' }}
+          {{ vehicle.antiguedadAnios === 1 ? 'año' : 'años' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="ordenes"
+        ><th mat-header-cell *matHeaderCellDef>Órdenes</th>
+        <td mat-cell *matCellDef="let vehicle">
+          {{ vehicle.cantidadOrdenes ?? 0 | number: '1.0-0' }}
+        </td></ng-container
+      >
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+    </table>
+  </div>
+  @if (meta(); as pagination) {
+    <div class="pagination">
+      <span
+        >{{ pagination.total }} activos · Página {{ pagination.page }} de
+        {{ pagination.totalPages || 1 }}</span>
+      <div>
+        <button mat-button [disabled]="!pagination.hasPrevPage" (click)="load(pagination.page - 1)">
+          Anterior
+        </button>
+        <button mat-button [disabled]="!pagination.hasNextPage" (click)="load(pagination.page + 1)">
+          Siguiente
+        </button>
+      </div>
+    </div>
+  }
+}

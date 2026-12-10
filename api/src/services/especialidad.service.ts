@@ -2,6 +2,24 @@ import { AppError } from "../utils/app-error";
 import { prisma } from "../config/prisma";
 import type { CreateEspecialidadDto, UpdateEspecialidadDto } from "../dtos/catalog-crud.dto";
 import { omitUndefined } from "../utils/omit-undefined";
+import { elapsedYears } from "../utils/elapsed-years";
+
+function withCalculated<T extends {
+  tecnicos?: { fechaCertificacion: Date }[];
+  _count?: { tecnicos: number };
+}>(row: T) {
+  const { _count, ...data } = row;
+  return {
+    ...data,
+    ...(_count ? { cantidadTecnicos: _count.tecnicos } : {}),
+    ...(data.tecnicos ? {
+      tecnicos: data.tecnicos.map(relation => ({
+        ...relation,
+        antiguedadAnios: elapsedYears(relation.fechaCertificacion),
+      })),
+    } : {}),
+  };
+}
 
 export const especialidadService = {
   async listar() {
@@ -9,16 +27,19 @@ export const especialidadService = {
       include: { _count: { select: { tecnicos: true } } },
       orderBy: [{ nombre: "asc" }, { id: "asc" }],
     });
-    return rows.map(({ _count, ...row }) => _count ? ({ ...row, cantidadTecnicos: _count.tecnicos }) : row);
+    return rows.map(withCalculated);
   },
 
   async obtenerPorId(id: number) {
     const resultado = await prisma.especialidad.findUnique({
       where: { id },
-      include: { tecnicos: { include: { tecnico: true, nivelCertificacion: true } } },
+      include: {
+        tecnicos: { include: { tecnico: true, nivelCertificacion: true } },
+        _count: { select: { tecnicos: true } },
+      },
     });
     if (!resultado) throw AppError.notFound("Especialidad no encontrada");
-    return resultado;
+    return withCalculated(resultado);
   },
 
   async crear(data: CreateEspecialidadDto) {

@@ -1,0 +1,79 @@
+<app-page-intro
+  title="Repuestos"
+  description="Inventario, niveles de stock y proveedores de repuestos."
+/>
+<div class="list-actions">
+  <span>{{ parts().length }} repuestos encontrados</span>@if (canEdit()) {
+    <a mat-flat-button routerLink="/repuestos/nuevo"><mat-icon>add</mat-icon>Nuevo repuesto</a>
+  }
+</div>
+<div class="filters">
+  <button mat-flat-button type="button" (click)="toggleLowStock(!lowStock())">
+    {{ lowStock() ? 'Ver todo el inventario' : 'Solo stock bajo' }}
+  </button>
+</div>
+<app-view-state
+  [loading]="loading()"
+  [error]="error()"
+  [empty]="empty()"
+  [emptyMessage]="lowStock() ? 'No hay repuestos bajo el mínimo.' : 'No hay repuestos registrados.'"
+  (retry)="load()"
+/>
+@if (!loading() && !error() && !empty()) {
+  <div class="table-container">
+    <table mat-table [dataSource]="parts()" aria-label="Listado de repuestos">
+      <ng-container matColumnDef="codigo"
+        ><th mat-header-cell *matHeaderCellDef>Código</th>
+        <td mat-cell *matCellDef="let item">{{ item.codigo }}</td></ng-container
+      >
+      <ng-container matColumnDef="nombre"
+        ><th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let item">{{ item.nombre }}</td></ng-container
+      >
+      <ng-container matColumnDef="unidad"
+        ><th mat-header-cell *matHeaderCellDef>Unidad</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.unidadMedida?.nombre || '—' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="actual"
+        ><th mat-header-cell *matHeaderCellDef>Stock actual</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.stockActual | number: '1.0-0' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="minimo"
+        ><th mat-header-cell *matHeaderCellDef>Stock mínimo</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.stockMinimo | number: '1.0-0' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="bajo"
+        ><th mat-header-cell *matHeaderCellDef>Stock bajo</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.stockBajo ? 'Sí, bajo el mínimo' : 'No' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="faltante"
+        ><th mat-header-cell *matHeaderCellDef>Faltante</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.faltanteStock | number: '1.0-0' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="cantidad"
+        ><th mat-header-cell *matHeaderCellDef>Proveedores</th>
+        <td mat-cell *matCellDef="let item">
+          {{ item.cantidadProveedores | number: '1.0-0' }}
+        </td></ng-container
+      >
+      <ng-container matColumnDef="acciones"
+        ><th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let item">
+          <a mat-button [routerLink]="['/repuestos', item.id]">Ver detalle</a>
+        </td></ng-container
+      >
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" [class.stock-low]="row.stockBajo"></tr>
+    </table>
+  </div>
+}

@@ -1,5 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { authenticatedFetch } = require('./helpers/auth-test.cjs');
 process.env.LOG_LEVEL = 'silent';
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/flota_test';
 const { app } = require('../dist/server');
@@ -92,14 +93,20 @@ const resources = [
   }
 ];
 const originals = resources.map(({ model }) => ({ model, list: prisma[model].findMany, detail: prisma[model].findUnique }));
+const originalOrderCount = prisma.ordenMantenimiento.count;
+const originalTransaction = prisma.$transaction;
 let server;
 let base;
 before(async () => {
+  prisma.$transaction = async queries => Promise.all(queries);
+  prisma.ordenMantenimiento.count = async () => 0;
   server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   base = 'http://127.0.0.1:' + server.address().port;
 });
 after(async () => {
+  prisma.$transaction = originalTransaction;
+  prisma.ordenMantenimiento.count = originalOrderCount;
   for (const item of originals) {
     prisma[item.model].findMany = item.list;
     prisma[item.model].findUnique = item.detail;
@@ -107,8 +114,8 @@ after(async () => {
   await new Promise(resolve => server.close(resolve));
   await prisma.$disconnect();
 });
-async function request(route) {
-  const response = await fetch(base + route);
+async function request(route, user) {
+  const response = await authenticatedFetch(base + route, {}, user);
   const body = await response.json();
   // Comprobar el nuevo contrato antes de comparar los datos de las consultas previas.
   assert.equal(body.statusCode, response.status);
@@ -158,25 +165,68 @@ for (const resource of resources) {
     }
   });
 }
-test('órdenes por solicitante aplican el filtro sin aceptar roles de la URL', async () => {
+test('el listado de órdenes combina filtros y pagina dentro de las solicitudes del usuario', async () => {
+  const where = {
+    estadoOrdenId: 7, tipoMantenimientoId: 2, prioridadId: 1, activoId: 3, usuarioSolicitanteId: 6,
+    fechaSolicitud: { gte: new Date('2026-07-01T00:00:00.000Z'), lte: new Date('2026-07-31T23:59:59.999Z') },
+  };
+  const records = [{ id: 19, codigo: 'OM-2026-0019', usuarioSolicitanteId: 6 }];
+  prisma.ordenMantenimiento.findMany = async query => {
+    assert.deepEqual(query.where, where);
+    assert.equal(query.skip, 1);
+    assert.equal(query.take, 1);
+    assert.deepEqual(query.orderBy, [{ fechaSolicitud: 'desc' }, { id: 'desc' }]);
+    return records;
+  };
+  prisma.ordenMantenimiento.count = async query => {
+    assert.deepEqual(query.where, where);
+    return 2;
+  };
+  const response = await authenticatedFetch(`${base}/orden?estadoOrdenId=7&tipoMantenimientoId=2&prioridadId=1&activoId=3&usuarioSolicitanteId=8&fechaInicio=2026-07-01&fechaFin=2026-07-31&page=2&limit=1`, {}, {
+    id: 6, roleId: 3, role: 'Solicitante/Consulta',
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.data, records);
+  assert.deepEqual(body.meta, { total: 2, page: 2, limit: 1, totalPages: 2, hasNextPage: false, hasPrevPage: true });
+});
+test('el listado rechaza filtros por ID o fecha inválidos antes de consultar órdenes', async () => {
+  prisma.ordenMantenimiento.findMany = async () => assert.fail('No se deben consultar las órdenes');
+  prisma.ordenMantenimiento.count = async () => assert.fail('No se deben contar las órdenes');
+  for (const key of ['estadoOrdenId', 'tipoMantenimientoId', 'prioridadId', 'activoId']) {
+    assert.equal((await request('/orden?' + key + '=0')).status, 400);
+  }
+  assert.equal((await request('/orden?fechaInicio=2026-07-02&fechaFin=2026-07-01')).status, 400);
+  assert.equal((await request('/orden?fechaFin=2026-07-31')).status, 400);
+});
+test('órdenes por solicitante se limitan al ID autenticado, no a los parámetros URL', async () => {
   const records = [{ id: 1, usuarioSolicitanteId: 6 }];
   prisma.ordenMantenimiento.findMany = async ({ where }) => {
     assert.deepEqual(where, { usuarioSolicitanteId: 6 });
     return records;
   };
-  assert.deepEqual(await request('/orden/usuario?usuarioId=6&role=ADMIN'), { status: 200, body: { success: true, data: records } });
+  assert.deepEqual(await request('/orden/usuario?usuarioId=99&role=ADMIN', {
+    id: 6, roleId: 3, role: 'Solicitante/Consulta',
+  }), { status: 200, body: { success: true, data: records } });
 });
-test('órdenes por solicitante rechazan filtros ausentes o inválidos', async () => {
-  prisma.ordenMantenimiento.findMany = async () => { assert.fail('Filtro inválido consultado'); };
-  for (const query of ['', '?usuarioId=abc', '?usuarioId=0', '?usuarioId=1abc', '?usuarioId=2147483648', '?usuarioId=1&usuarioId=2']) {
-    assert.deepEqual(await request('/orden/usuario' + query), { status: 400, body: { success: false, message: 'ID de usuario inválido' } });
-  }
+test('órdenes por solicitante ignoran cualquier ID de usuario enviado por el cliente', async () => {
+  prisma.ordenMantenimiento.findMany = async ({ where }) => {
+    assert.deepEqual(where, { usuarioSolicitanteId: 6 });
+    return [];
+  };
+  assert.deepEqual(await request('/orden/usuario?usuarioId=abc&usuarioId=99', {
+    id: 6, roleId: 3, role: 'Solicitante/Consulta',
+  }), { status: 200, body: { success: true, data: [] } });
 });
 test('órdenes por solicitante sin resultados devuelven un arreglo vacío', async () => {
   prisma.ordenMantenimiento.findMany = async () => [];
-  assert.deepEqual(await request('/orden/usuario?usuarioId=6'), { status: 200, body: { success: true, data: [] } });
+  assert.deepEqual(await request('/orden/usuario', {
+    id: 6, roleId: 3, role: 'Solicitante/Consulta',
+  }), { status: 200, body: { success: true, data: [] } });
 });
 test('órdenes por solicitante delegan los errores al middleware', async () => {
   prisma.ordenMantenimiento.findMany = async () => { throw new Error('Detalle privado'); };
-  assert.deepEqual(await request('/orden/usuario?usuarioId=6'), { status: 500, body: { success: false, message: 'Error interno del servidor' } });
+  assert.deepEqual(await request('/orden/usuario', {
+    id: 6, roleId: 3, role: 'Solicitante/Consulta',
+  }), { status: 500, body: { success: false, message: 'Error interno del servidor' } });
 });

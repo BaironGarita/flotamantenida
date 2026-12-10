@@ -1,9 +1,9 @@
 <header class="site-header">
   <mat-toolbar class="toolbar">
-    <a class="brand" routerLink="/" aria-label="Flota Mantenida, inicio"
-      ><span class="brand-icon"><mat-icon>local_shipping</mat-icon></span
-      ><span><strong>Flota Mantenida</strong><small>Gestión de mantenimiento</small></span></a
-    >
+    <a class="brand" routerLink="/" aria-label="Flota Mantenida, inicio">
+      <span class="brand-icon"><mat-icon>local_shipping</mat-icon></span>
+      <span><strong>Flota Mantenida</strong><small>Gestión de mantenimiento</small></span>
+    </a>
     <nav class="desktop-nav" aria-label="Navegación principal">
       @for (item of publicMenu(); track item.path) {
         <a
@@ -15,64 +15,107 @@
           >{{ item.label }}</a
         >
       }
-      @if (isCoordinator()) {
+      @if (maintenanceMenu().length > 0) {
         <button mat-button [matMenuTriggerFor]="maintenance">
-          <mat-icon>settings</mat-icon>Catálogos</button
-        ><button mat-button [matMenuTriggerFor]="management">
-          <mat-icon>manage_accounts</mat-icon>Gestión
+          <mat-icon>settings</mat-icon>Catálogos
         </button>
       }
+      <button mat-button [matMenuTriggerFor]="management">
+        <mat-icon>manage_accounts</mat-icon>Consultas
+      </button>
     </nav>
     <div class="spacer"></div>
-    @if (currentUser(); as user) {
-      <span class="demo-chip">{{ user.nombre }} <small>DEMO</small></span
-      ><button mat-button (click)="logoutUser.emit()">Salir</button>
-    } @else {
-      <button class="demo-button" mat-stroked-button [matMenuTriggerFor]="roles">
-        <mat-icon>visibility</mat-icon>Vista demo
-      </button>
-    }
     <button
-      class="mobile-menu"
       mat-icon-button
-      [matMenuTriggerFor]="mobile"
-      aria-label="Abrir menú"
+      type="button"
+      [matMenuTriggerFor]="appearance"
+      [matTooltip]="'Tema: ' + theme.currentOption().label"
+      [attr.aria-label]="'Elegir tema, actual: ' + theme.currentOption().label"
     >
-      <mat-icon>menu</mat-icon>
+      <mat-icon>{{ theme.currentOption().icon }}</mat-icon>
+    </button>
+    <button
+      class="account-trigger"
+      mat-icon-button
+      type="button"
+      [matMenuTriggerFor]="account"
+      matTooltip="Menú de usuario"
+      aria-label="Abrir menú de usuario"
+    >
+      <mat-icon>account_circle</mat-icon>
     </button>
   </mat-toolbar>
 </header>
-<mat-menu #roles="matMenu"
-  ><button mat-menu-item (click)="selectRole.emit('SOLICITANTE')">Vista solicitante</button
-  ><button mat-menu-item (click)="selectRole.emit('COORDINADOR')">
-    Vista coordinador
-  </button></mat-menu
->
 <mat-menu #maintenance="matMenu">
   @for (item of maintenanceMenu(); track item.path) {
-    <a mat-menu-item [routerLink]="item.path"
-      ><mat-icon>{{ item.icon }}</mat-icon
-      >{{ item.label }}</a
-    >
+    <a mat-menu-item [routerLink]="item.path" routerLinkActive="active-link">
+      <mat-icon>{{ item.icon }}</mat-icon
+      >{{ item.label }}
+    </a>
   }
 </mat-menu>
 <mat-menu #management="matMenu">
   @for (item of managementMenu(); track item.path) {
-    <a mat-menu-item [routerLink]="item.path"
-      ><mat-icon>{{ item.icon }}</mat-icon
-      >{{ item.label }}</a
-    >
+    <a mat-menu-item [routerLink]="item.path" routerLinkActive="active-link">
+      <mat-icon>{{ item.icon }}</mat-icon
+      >{{ item.label }}
+    </a>
   }
 </mat-menu>
-<mat-menu #mobile="matMenu">
-  @for (item of publicMenu(); track item.path) {
-    <a mat-menu-item [routerLink]="item.path"
-      ><mat-icon>{{ item.icon }}</mat-icon
-      >{{ item.label }}</a
-    >
+<mat-menu #account="matMenu" xPosition="before">
+  @if (auth.usuario(); as usuario) {
+    <div class="session-user">
+      <span class="user-avatar" aria-hidden="true">{{ usuario.nombreCompleto.charAt(0) }}</span>
+      <span class="user-copy">
+        <strong>{{ usuario.nombreCompleto }}</strong>
+        <small>{{ usuario.rol.nombre }}</small>
+      </span>
+    </div>
+    <button mat-menu-item type="button" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      Cerrar sesión
+    </button>
   }
-  @if (isCoordinator()) {
-    <button mat-menu-item [matMenuTriggerFor]="maintenance">Catálogos</button
-    ><button mat-menu-item [matMenuTriggerFor]="management">Gestión</button>
+  @if (compact()) {
+    <mat-divider />
+    @for (item of publicMenu(); track item.path) {
+      <a
+        mat-menu-item
+        [routerLink]="item.path"
+        routerLinkActive="active-link"
+        [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+        ><mat-icon>{{ item.icon }}</mat-icon
+        >{{ item.label }}</a
+      >
+    }
+    @for (item of maintenanceMenu(); track item.path) {
+      <a mat-menu-item [routerLink]="item.path" routerLinkActive="active-link">
+        <mat-icon>{{ item.icon }}</mat-icon
+        >{{ item.label }}
+      </a>
+    }
+    @for (item of managementMenu(); track item.path) {
+      <a mat-menu-item [routerLink]="item.path" routerLinkActive="active-link">
+        <mat-icon>{{ item.icon }}</mat-icon
+        >{{ item.label }}
+      </a>
+    }
+  }
+</mat-menu>
+
+<mat-menu #appearance="matMenu">
+  @for (option of theme.options; track option.value) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="theme.preference() === option.value"
+      (click)="theme.setPreference(option.value)"
+    >
+      <mat-icon>{{ option.icon }}</mat-icon
+      ><span>{{ option.label }}</span>
+      @if (theme.preference() === option.value) {
+        <mat-icon class="theme-check">check</mat-icon>
+      }
+    </button>
   }
 </mat-menu>

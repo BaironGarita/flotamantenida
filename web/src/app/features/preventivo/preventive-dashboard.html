@@ -1,0 +1,112 @@
+<div class="page-heading">
+  <div class="page-intro">
+    <h1>Mantenimiento preventivo</h1>
+    <p>Evalúa manualmente el kilometraje registrado y consulta qué vehículos requieren atención.</p>
+  </div>
+  @if (canEvaluate()) {
+    <button mat-flat-button type="button" [disabled]="evaluating()" (click)="evaluate()">
+      <mat-icon>play_arrow</mat-icon>
+      {{ evaluating() ? 'Evaluando...' : 'Ejecutar evaluación' }}
+    </button>
+  }
+</div>
+@if (evaluationError()) {
+  <div class="form-error" role="alert">{{ evaluationError() }}</div>
+}
+<app-view-state [loading]="loading()" [error]="error()" (retry)="load()" />
+@if (!loading() && !error() && evaluation(); as result) {
+  <div class="run-meta">
+    <span>Última ejecución</span>
+    <strong>{{ result.ejecutadaEn | date: 'dd/MM/yyyy, HH:mm' }}</strong>
+    <span>por {{ result.usuario.nombreCompleto }}</span>
+  </div>
+  <section class="summary-grid" aria-label="Resumen de estados preventivos">
+    @for (status of stateOrder; track status) {
+      <article class="summary-card" [class]="statusTone(status)">
+        <span>{{ statusLabel(status) }}</span>
+        <strong>{{ result.resumen[status] | number: '1.0-0' }}</strong>
+      </article>
+    }
+  </section>
+  @if (result.resultados.length) {
+    <div class="table-container">
+      <table aria-label="Resultados de la evaluación preventiva">
+        <thead>
+          <tr>
+            <th>Vehículo</th>
+            <th>Lectura / base</th>
+            <th>Uso del intervalo</th>
+            <th>Estado</th>
+            <th>Orden preventiva</th>
+            <th>Seguimiento</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result.resultados; track item.id) {
+            <tr>
+              <td>
+                <a class="asset-link" [routerLink]="['/vehiculos', item.activo.id]">
+                  <strong>{{ item.activo.codigo }}</strong>
+                  <span>{{ item.activo.nombre }}</span>
+                </a>
+                <small>{{ item.activo.categoria.nombre }} · {{ item.activo.categoria.variablePreventiva || 'kilometraje' }} ({{ item.activo.categoria.unidadPreventiva || 'km' }})</small>
+              </td>
+              <td>
+                @if (item.kilometrajeActual === null) {
+                  <span>Sin lectura</span>
+                } @else {
+                  <strong>{{ item.kilometrajeActual | number }} km</strong>
+                  <small>Base {{ item.kilometrajeBase | number }} km</small>
+                }
+              </td>
+              <td>
+                @if (item.usoAcumuladoKm !== null) {
+                  <div class="usage">
+                    <span>{{ item.usoAcumuladoKm | number }} / {{ item.umbralKm | number }} km</span>
+                    <progress max="100" [value]="item.porcentajeUso ?? 0"
+                      [attr.aria-label]="'Uso del intervalo: ' + (item.porcentajeUso ?? 0) + '%'"
+                    ></progress>
+                    <small>Aviso desde {{ item.porcentajeAviso }}%</small>
+                  </div>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
+              <td>
+                <span [class]="'state-chip ' + statusTone(item.estado)">
+                  <mat-icon aria-hidden="true">{{ item.estado === 'VENCIDO' ? 'error' : 'warning' }}</mat-icon>
+                  {{ statusLabel(item.estado) }}
+                </span>
+                @if (item.necesitaEvaluacion) {
+                  <small class="stale">Requiere una nueva evaluación.</small>
+                }
+              </td>
+              <td>
+                @if (item.ordenPreventivaAbierta; as order) {
+                  <a mat-button [routerLink]="['/ordenes', order.id]">{{ order.codigo }} <mat-icon>arrow_forward</mat-icon></a>
+                } @else if (canEvaluate() && !item.necesitaEvaluacion && item.activo.estadoActivo.id === 1 && item.sugerenciaOrden) {
+                  <button mat-button type="button" (click)="createOrder(item)">Generar orden</button>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
+              <td><a mat-button [routerLink]="['/vehiculos', item.activo.id]">Ver activo</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-result">
+      <mat-icon>fact_check</mat-icon>
+      <strong>No hay alertas preventivas</strong>
+      <span>Todos los vehículos con lecturas están al día según su uso registrado.</span>
+    </div>
+  }
+} @else if (!loading() && !error() && evaluation() === null) {
+  <div class="empty-result first-run">
+    <mat-icon>schedule</mat-icon>
+    <strong>Aún no hay evaluaciones</strong>
+    <span>La evaluación se ejecuta manualmente desde la cuenta de administración.</span>
+  </div>
+}

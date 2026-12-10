@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { isNotFutureDate } from "../utils/date-validation";
 
 const id = z.number({ error: "Debe ser un ID numérico" }).int("Debe ser un número entero").positive("Debe ser mayor que cero").max(2147483647, "El ID está fuera del rango permitido");
 const km = z.number({ error: "El kilometraje debe ser numérico" }).int("Debe ser un número entero").min(0, "No se permiten valores negativos").max(4294967295, "El kilometraje está fuera del rango permitido");
-const fecha = z.iso.date({ error: "La fecha debe tener formato YYYY-MM-DD y ser válida" });
+const fecha = z.iso.date({ error: "La fecha debe tener formato YYYY-MM-DD y ser válida" })
+  .refine(value => isNotFutureDate(value), "La fecha de adquisición no puede ser futura");
 const activoFields = z.object({
   codigo: z.string({ error: "Debe ser un texto" }).trim().regex(/^[A-Z]{2,5}-\d{4}$/, "El código debe tener formato CPE-0001").max(20, "No puede superar 20 caracteres"),
   nombre: z.string({ error: "Debe ser un texto" }).trim().min(3, "Debe tener al menos 3 caracteres").max(100, "No puede superar 100 caracteres"),

@@ -15,10 +15,12 @@ export interface ActivoResponseDto {
   valorReferencia?: string;
   kilometrajeRegistro?: number;
   kilometrajeActual?: number;
+  kilometrajeBasePreventivo?: number;
   imagenUrl?: string | null;
   fechaCreacion?: string;
   antiguedadAnios?: number;
   cantidadOrdenes?: number;
+  estadoPreventivo?: "SIN_LECTURAS" | "AL_DIA" | "PROXIMO" | "VENCIDO";
   modelo?: CatalogoResponseDto;
   categoria?: CategoriaActivoResponseDto;
   estadoActivo?: CatalogoResponseDto;
@@ -34,6 +36,9 @@ export interface CategoriaActivoResponseDto {
   descripcion?: string | null;
   intervaloKm?: number;
   margenAlertaKm?: number;
+  porcentajeAviso?: number;
+  variablePreventiva?: "kilometraje";
+  unidadPreventiva?: string;
   activo?: boolean;
   cantidadActivos?: number;
   activos?: ActivoResponseDto[];
@@ -107,6 +112,8 @@ export interface OrdenMantenimientoResponseDto {
   fechaInicio?: string | null;
   fechaCierre?: string | null;
   costoTotal?: string;
+  costoAcumulado?: string;
+  resumenEjecucion?: { horasTrabajadas: string; costoManoObra: string; costoRepuestos: string };
   diasTranscurridos?: number;
   activo?: ActivoResponseDto;
   tipoMantenimiento?: CatalogoResponseDto;
@@ -118,6 +125,8 @@ export interface OrdenMantenimientoResponseDto {
   historial?: HistorialResponseDto[];
   historialActivos?: HistorialResponseDto[];
 }
+
+import { calcularCostoAcumulado, sumarHorasTrabajadas } from "../utils/order-cost";
 
 export interface CatalogoResponseDto {
   id?: number; nombre?: string; descripcion?: string | null; activo?: boolean; nivel?: number;
@@ -133,14 +142,15 @@ export interface HistorialResponseDto {
   estadoNuevoId?: number; usuarioId?: number; fechaCambio?: string;
   observacion?: string | null; motivo?: string | null;
   estadoAnterior?: CatalogoResponseDto | null; estadoNuevo?: CatalogoResponseDto; usuario?: UsuarioPublicoResponseDto;
+  orden?: { id?: number; codigo?: string } | null;
 }
 export interface OrdenTecnicoResponseDto {
   ordenId?: number; tecnicoId?: number; fechaAsignacion?: string; horasTrabajadas?: string;
-  tarifaHoraAplicada?: string; tecnico?: TecnicoResponseDto; orden?: OrdenMantenimientoResponseDto;
+  tarifaHoraAplicada?: string; costoManoObra?: string; tecnico?: TecnicoResponseDto; orden?: OrdenMantenimientoResponseDto;
 }
 export interface OrdenRepuestoResponseDto {
   id?: number; ordenId?: number; repuestoId?: number; proveedorId?: number; cantidad?: number;
-  costoUnitario?: string; pendiente?: boolean; fechaRegistro?: string;
+  costoUnitario?: string; subtotal?: string; pendiente?: boolean; fechaRegistro?: string;
   repuesto?: RepuestoResponseDto; proveedor?: ProveedorResponseDto;
 }
 
@@ -190,17 +200,26 @@ function usuarioPublico(source: unknown): UsuarioPublicoResponseDto {
 function historial(source: unknown): HistorialResponseDto {
   return project(source, ['id','activoId','ordenId','estadoAnteriorId','estadoNuevoId','usuarioId','fechaCambio','observacion','motivo'], {
     estadoAnterior: catalogo, estadoNuevo: catalogo, usuario: usuarioPublico,
+    orden: value => project(value, ['id', 'codigo']),
   });
 }
 function asignacion(source: unknown): OrdenTecnicoResponseDto {
-  return project(source, ['ordenId','tecnicoId','fechaAsignacion','horasTrabajadas','tarifaHoraAplicada'], {
+  const resultado = project<OrdenTecnicoResponseDto>(source, ['ordenId','tecnicoId','fechaAsignacion','horasTrabajadas','tarifaHoraAplicada'], {
     tecnico: tecnicoResponseDto, orden: ordenResponseDto,
   });
+  if (resultado.horasTrabajadas !== undefined && resultado.tarifaHoraAplicada !== undefined) {
+    resultado.costoManoObra = calcularCostoAcumulado([source], []);
+  }
+  return resultado;
 }
 function usoRepuesto(source: unknown): OrdenRepuestoResponseDto {
-  return project(source, ['id','ordenId','repuestoId','proveedorId','cantidad','costoUnitario','pendiente','fechaRegistro'], {
+  const resultado = project<OrdenRepuestoResponseDto>(source, ['id','ordenId','repuestoId','proveedorId','cantidad','costoUnitario','pendiente','fechaRegistro'], {
     repuesto: repuestoResponseDto, proveedor: proveedorResponseDto,
   });
+  if (resultado.cantidad !== undefined && resultado.costoUnitario !== undefined) {
+    resultado.subtotal = calcularCostoAcumulado([], [{ ...resultado, pendiente: false }]);
+  }
+  return resultado;
 }
 export function tecnicoEspecialidadResponseDto(source: unknown): TecnicoEspecialidadResponseDto {
   return project(source, ['tecnicoId','especialidadId','nivelCertificacionId','fechaCertificacion','antiguedadAnios'], {
@@ -217,14 +236,19 @@ export function activoResponseDto(source: readonly unknown[]): ActivoResponseDto
 export function activoResponseDto(source: unknown): ActivoResponseDto;
 export function activoResponseDto(source: unknown): ActivoResponseDto | ActivoResponseDto[] {
   if (Array.isArray(source)) return source.map(item => activoResponseDto(item));
-  return project<ActivoResponseDto>(source, ["id","codigo","nombre","descripcion","placa","modeloId","anio","tipoCombustibleId","categoriaId","nivelCriticidadId","estadoActivoId","fechaAdquisicion","valorReferencia","kilometrajeRegistro","kilometrajeActual","imagenUrl","fechaCreacion","antiguedadAnios","cantidadOrdenes"], { modelo: catalogo, categoria: categoriaResponseDto, estadoActivo: catalogo, tipoCombustible: catalogo, nivelCriticidad: catalogo, ordenes: ordenResponseDto, historial });
+  return project<ActivoResponseDto>(source, ["id","codigo","nombre","descripcion","placa","modeloId","anio","tipoCombustibleId","categoriaId","nivelCriticidadId","estadoActivoId","fechaAdquisicion","valorReferencia","kilometrajeRegistro","kilometrajeActual","kilometrajeBasePreventivo","imagenUrl","fechaCreacion","antiguedadAnios","cantidadOrdenes","estadoPreventivo"], { modelo: catalogo, categoria: categoriaResponseDto, estadoActivo: catalogo, tipoCombustible: catalogo, nivelCriticidad: catalogo, ordenes: ordenResponseDto, historial });
 }
 
 export function categoriaResponseDto(source: readonly unknown[]): CategoriaActivoResponseDto[];
 export function categoriaResponseDto(source: unknown): CategoriaActivoResponseDto;
 export function categoriaResponseDto(source: unknown): CategoriaActivoResponseDto | CategoriaActivoResponseDto[] {
   if (Array.isArray(source)) return source.map(item => categoriaResponseDto(item));
-  return project<CategoriaActivoResponseDto>(source, ["id","nombre","descripcion","intervaloKm","margenAlertaKm","activo","cantidadActivos"], { activos: activoResponseDto });
+  const result = project<CategoriaActivoResponseDto>(source, ["id","nombre","descripcion","intervaloKm","margenAlertaKm","porcentajeAviso","variablePreventiva","activo","cantidadActivos"], { activos: activoResponseDto });
+  if (result.intervaloKm !== undefined) {
+    result.variablePreventiva ??= "kilometraje";
+    result.unidadPreventiva = "km";
+  }
+  return result;
 }
 
 export function tecnicoResponseDto(source: readonly unknown[]): TecnicoResponseDto[];
@@ -259,5 +283,18 @@ export function ordenResponseDto(source: readonly unknown[]): OrdenMantenimiento
 export function ordenResponseDto(source: unknown): OrdenMantenimientoResponseDto;
 export function ordenResponseDto(source: unknown): OrdenMantenimientoResponseDto | OrdenMantenimientoResponseDto[] {
   if (Array.isArray(source)) return source.map(item => ordenResponseDto(item));
-  return project<OrdenMantenimientoResponseDto>(source, ["id","codigo","activoId","tipoMantenimientoId","prioridadId","estadoOrdenId","usuarioSolicitanteId","motivo","diagnostico","kilometrajeAlSolicitar","fechaSolicitud","fechaProgramada","fechaInicio","fechaCierre","costoTotal","diasTranscurridos"], { activo: activoResponseDto, tipoMantenimiento: catalogo, prioridad: catalogo, estadoOrden: catalogo, usuarioSolicitante: usuarioPublico, tecnicos: asignacion, repuestos: usoRepuesto, historial, historialActivos: historial });
+  const row = source as Record<string, unknown>;
+  const orden = project<OrdenMantenimientoResponseDto>(source, ["id","codigo","activoId","tipoMantenimientoId","prioridadId","estadoOrdenId","usuarioSolicitanteId","motivo","diagnostico","kilometrajeAlSolicitar","fechaSolicitud","fechaProgramada","fechaInicio","fechaCierre","costoTotal","diasTranscurridos"], { activo: activoResponseDto, tipoMantenimiento: catalogo, prioridad: catalogo, estadoOrden: catalogo, usuarioSolicitante: usuarioPublico, tecnicos: asignacion, repuestos: usoRepuesto, historial, historialActivos: historial });
+  if (!Array.isArray(row.tecnicos) || !Array.isArray(row.repuestos)) {
+    return orden;
+  }
+  orden.resumenEjecucion = {
+    horasTrabajadas: sumarHorasTrabajadas(row.tecnicos),
+    costoManoObra: calcularCostoAcumulado(row.tecnicos, []),
+    costoRepuestos: calcularCostoAcumulado([], row.repuestos),
+  };
+  if (![4, 7, 8].includes(orden.estadoOrdenId ?? -1)) {
+    orden.costoAcumulado = calcularCostoAcumulado(row.tecnicos, row.repuestos);
+  }
+  return orden;
 }
